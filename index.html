@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<!-- A Bouquet of Letters by ph4txzhh
+     Deploy with server.js and the files in the hosting ZIP. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="ph4txzhh">
+<title>Ph4txzPuge</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#040406">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="letter.css">
+</head>
+<body class="starting">
+<canvas id="bouquetCanvas" role="img" aria-label="A bouquet of roses made of letters"></canvas>
+<header>
+  <h1><svg viewBox="0 0 36 48" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <path d="M13 45Q23 35 19 23M19 24C8 23 5 14 6 8Q16 8 22 17M18 23Q29 23 31 6C22 7 14 14 14 21M9 8Q12 0 23 4L27 7M13 9Q17 4 22 9M19 35Q8 36 4 26Q16 26 19 35M19 30Q26 22 33 24Q29 31 19 30"/>
+  </svg><span id="heading">Ph4txzPuge</span></h1>
+  <button id="flowerPicker" aria-haspopup="dialog" aria-controls="flowers" hidden>
+    <span id="currentFlower">Roses</span>
+    <svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true">
+      <path d="M2 3L7 8L12 3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    </svg>
+  </button>
+  <button id="edit" aria-haspopup="dialog">Edit text</button>
+  <button id="write" aria-haspopup="dialog"><span aria-hidden="true">✉</span> Send</button>
+  <button id="reread" hidden>Read letter</button>
+  <button id="replay" aria-label="Replay bouquet animation" title="Replay" hidden>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8.5 8.5 0 1 1 1.8 8M4 4v6h6"/></svg>
+  </button>
+</header>
+<div id="palette" role="group" aria-label="Flower color" hidden></div>
+<p id="tagline">itlog</p>
+<p id="caption"><span id="messageText"></span><span id="heart" hidden>♥</span></p>
+<span id="credit">Puge talaga si ph4txzhh</span>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="icon-roses" viewBox="0 0 64 64"><g fill="#bc2447">
+    <path transform="rotate(0.0 32 32)" d="M32 42Q4 16 23 10Q45 2 46 26Z"/>
+    <path transform="rotate(60.0 32 32)" d="M32 42Q4 16 23 10Q45 2 46 26Z"/>
+    <path transform="rotate(120.0 32 32)" d="M32 42Q4 16 23 10Q45 2 46 26Z"/>
+    <path transform="rotate(180.0 32 32)" d="M32 42Q4 16 23 10Q45 2 46 26Z"/>
+    <path transform="rotate(240.0 32 32)" d="M32 42Q4 16 23 10Q45 2 46 26Z"/>
+    <path transform="rotate(300.0 32 32)" d="M32 42Q4 16 23 10Q45 2 46 26Z"/></g><g fill="#f74c60">
+    <path transform="rotate(22.0 32 32)" d="M32 35Q12 13 35 15Q51 15 38 29Z"/>
+    <path transform="rotate(94.0 32 32)" d="M32 35Q12 13 35 15Q51 15 38 29Z"/>
+    <path transform="rotate(166.0 32 32)" d="M32 35Q12 13 35 15Q51 15 38 29Z"/>
+    <path transform="rotate(238.0 32 32)" d="M32 35Q12 13 35 15Q51 15 38 29Z"/>
+    <path transform="rotate(310.0 32 32)" d="M32 35Q12 13 35 15Q51 15 38 29Z"/></g>
+    <path d="M19 27Q36 12 43 30Q48 47 28 45Q12 40 24 27Q34 20 39 32Q37 42 28 35Q29 30 33 32" stroke="#ffb4a3" stroke-width="3" fill="none"/></symbol>
+  <symbol id="icon-tulips" viewBox="0 0 64 64">
+    <path fill="#76a66a" d="M31 39h3v21h-3zM31 58Q13 53 12 40Q29 43 31 58M34 59Q49 58 53 38Q38 42 34 59"/>
+    <path fill="#b84dce" d="M14 21L32 4L49 23L32 43Z"/>
+    <path fill="#ef86ef" d="M32 45Q11 43 12 9Q47 23 32 45"/>
+    <path fill="#da5ad3" d="M26 44Q25 19 52 9Q53 51 26 44"/></symbol>
+  <symbol id="icon-sunflower" viewBox="0 0 64 64"><g fill="#ffc038">
+    <path transform="rotate(0.0 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(22.5 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(45.0 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(67.5 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(90.0 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(112.5 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(135.0 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(157.5 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(180.0 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(202.5 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(225.0 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(247.5 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(270.0 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(292.5 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(315.0 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/>
+    <path transform="rotate(337.5 32 32)" d="M32 30Q22 18 32 3Q43 19 32 30"/></g><circle cx="32" cy="32" r="13" fill="#8e4424"/><circle cx="32" cy="32" r="9" fill="#502836"/></symbol>
+  <symbol id="icon-lily" viewBox="0 0 64 64"><g fill="#fff0df">
+    <path transform="rotate(30.0 32 32)" d="M32 35Q18 18 32 3Q44 20 32 35"/>
+    <path transform="rotate(90.0 32 32)" d="M32 35Q18 18 32 3Q44 20 32 35"/>
+    <path transform="rotate(150.0 32 32)" d="M32 35Q18 18 32 3Q44 20 32 35"/>
+    <path transform="rotate(210.0 32 32)" d="M32 35Q18 18 32 3Q44 20 32 35"/>
+    <path transform="rotate(270.0 32 32)" d="M32 35Q18 18 32 3Q44 20 32 35"/>
+    <path transform="rotate(330.0 32 32)" d="M32 35Q18 18 32 3Q44 20 32 35"/></g><g fill="#f9a854">
+    <path transform="rotate(0.0 32 32)" d="M31 33L32 13L34 33"/>
+    <path transform="rotate(60.0 32 32)" d="M31 33L32 13L34 33"/>
+    <path transform="rotate(120.0 32 32)" d="M31 33L32 13L34 33"/>
+    <path transform="rotate(180.0 32 32)" d="M31 33L32 13L34 33"/>
+    <path transform="rotate(240.0 32 32)" d="M31 33L32 13L34 33"/>
+    <path transform="rotate(300.0 32 32)" d="M31 33L32 13L34 33"/></g><circle cx="32" cy="32" r="5" fill="#d68938"/></symbol>
+  <symbol id="icon-lavender" viewBox="0 0 64 64">
+    <path stroke="#89ba84" stroke-width="2" d="M31 60L33 8M31 60L13 19M31 60L52 19"/><g transform="rotate(0 31 60)"><ellipse cx="34" cy="9" rx="4" ry="5" fill="#c6a2ff"/><ellipse cx="28" cy="13" rx="4" ry="5" fill="#9963dc"/><ellipse cx="34" cy="17" rx="4" ry="5" fill="#c6a2ff"/><ellipse cx="28" cy="21" rx="4" ry="5" fill="#9963dc"/><ellipse cx="34" cy="25" rx="4" ry="5" fill="#c6a2ff"/><ellipse cx="28" cy="29" rx="4" ry="5" fill="#9963dc"/><ellipse cx="34" cy="33" rx="4" ry="5" fill="#c6a2ff"/><ellipse cx="28" cy="37" rx="4" ry="5" fill="#9963dc"/></g><g transform="rotate(25 31 60)"><ellipse cx="34" cy="18" rx="4" ry="5" fill="#c6a2ff"/><ellipse cx="28" cy="22" rx="4" ry="5" fill="#9963dc"/><ellipse cx="34" cy="26" rx="4" ry="5" fill="#c6a2ff"/><ellipse cx="28" cy="30" rx="4" ry="5" fill="#9963dc"/><ellipse cx="34" cy="34" rx="4" ry="5" fill="#c6a2ff"/><ellipse cx="28" cy="38" rx="4" ry="5" fill="#9963dc"/><ellipse cx="34" cy="42" rx="4" ry="5" fill="#c6a2ff"/><ellipse cx="28" cy="46" rx="4" ry="5" fill="#9963dc"/></g><g transform="rotate(-25 31 60)"><ellipse cx="34" cy="18" rx="4" ry="5" fill="#c6a2ff"/><ellipse cx="28" cy="22" rx="4" ry="5" fill="#9963dc"/><ellipse cx="34" cy="26" rx="4" ry="5" fill="#c6a2ff"/><ellipse cx="28" cy="30" rx="4" ry="5" fill="#9963dc"/><ellipse cx="34" cy="34" rx="4" ry="5" fill="#c6a2ff"/><ellipse cx="28" cy="38" rx="4" ry="5" fill="#9963dc"/><ellipse cx="34" cy="42" rx="4" ry="5" fill="#c6a2ff"/><ellipse cx="28" cy="46" rx="4" ry="5" fill="#9963dc"/></g></symbol>
+  <symbol id="icon-peony" viewBox="0 0 64 64"><g fill="#d5487b">
+    <path transform="rotate(8.0 32 32)" d="M32 37 Q10 8 27 8 Q32 3 41 8 Q51 15 32 37"/>
+    <path transform="rotate(48.0 32 32)" d="M32 37 Q10 8 27 8 Q32 3 41 8 Q51 15 32 37"/>
+    <path transform="rotate(88.0 32 32)" d="M32 37 Q10 8 27 8 Q32 3 41 8 Q51 15 32 37"/>
+    <path transform="rotate(128.0 32 32)" d="M32 37 Q10 8 27 8 Q32 3 41 8 Q51 15 32 37"/>
+    <path transform="rotate(168.0 32 32)" d="M32 37 Q10 8 27 8 Q32 3 41 8 Q51 15 32 37"/>
+    <path transform="rotate(208.0 32 32)" d="M32 37 Q10 8 27 8 Q32 3 41 8 Q51 15 32 37"/>
+    <path transform="rotate(248.0 32 32)" d="M32 37 Q10 8 27 8 Q32 3 41 8 Q51 15 32 37"/>
+    <path transform="rotate(288.0 32 32)" d="M32 37 Q10 8 27 8 Q32 3 41 8 Q51 15 32 37"/>
+    <path transform="rotate(328.0 32 32)" d="M32 37 Q10 8 27 8 Q32 3 41 8 Q51 15 32 37"/></g><g fill="#ff87ae">
+    <path transform="rotate(13.0 32 32)" d="M32 37 Q10 13 27 13 Q32 8 41 13 Q51 20 32 37"/>
+    <path transform="rotate(53.0 32 32)" d="M32 37 Q10 13 27 13 Q32 8 41 13 Q51 20 32 37"/>
+    <path transform="rotate(93.0 32 32)" d="M32 37 Q10 13 27 13 Q32 8 41 13 Q51 20 32 37"/>
+    <path transform="rotate(133.0 32 32)" d="M32 37 Q10 13 27 13 Q32 8 41 13 Q51 20 32 37"/>
+    <path transform="rotate(173.0 32 32)" d="M32 37 Q10 13 27 13 Q32 8 41 13 Q51 20 32 37"/>
+    <path transform="rotate(213.0 32 32)" d="M32 37 Q10 13 27 13 Q32 8 41 13 Q51 20 32 37"/>
+    <path transform="rotate(253.0 32 32)" d="M32 37 Q10 13 27 13 Q32 8 41 13 Q51 20 32 37"/>
+    <path transform="rotate(293.0 32 32)" d="M32 37 Q10 13 27 13 Q32 8 41 13 Q51 20 32 37"/>
+    <path transform="rotate(333.0 32 32)" d="M32 37 Q10 13 27 13 Q32 8 41 13 Q51 20 32 37"/></g><g fill="#e55894">
+    <path transform="rotate(19.0 32 32)" d="M32 37 Q10 19 27 19 Q32 14 41 19 Q51 26 32 37"/>
+    <path transform="rotate(59.0 32 32)" d="M32 37 Q10 19 27 19 Q32 14 41 19 Q51 26 32 37"/>
+    <path transform="rotate(99.0 32 32)" d="M32 37 Q10 19 27 19 Q32 14 41 19 Q51 26 32 37"/>
+    <path transform="rotate(139.0 32 32)" d="M32 37 Q10 19 27 19 Q32 14 41 19 Q51 26 32 37"/>
+    <path transform="rotate(179.0 32 32)" d="M32 37 Q10 19 27 19 Q32 14 41 19 Q51 26 32 37"/>
+    <path transform="rotate(219.0 32 32)" d="M32 37 Q10 19 27 19 Q32 14 41 19 Q51 26 32 37"/>
+    <path transform="rotate(259.0 32 32)" d="M32 37 Q10 19 27 19 Q32 14 41 19 Q51 26 32 37"/>
+    <path transform="rotate(299.0 32 32)" d="M32 37 Q10 19 27 19 Q32 14 41 19 Q51 26 32 37"/>
+    <path transform="rotate(339.0 32 32)" d="M32 37 Q10 19 27 19 Q32 14 41 19 Q51 26 32 37"/></g><circle cx="32" cy="32" r="6" fill="#ffacc7"/></symbol>
+  <symbol id="icon-bluebell" viewBox="0 0 64 64">
+    <path fill="none" stroke="#7cac72" stroke-width="3" d="M25 59Q25 2 46 7M29 27L14 20M26 43L44 36"/>
+    <path transform="translate(45 6) rotate(-18)" fill="#829dff" d="M0 0Q-8 0 -8 11L-12 17L-4 16L0 20L4 16L12 17L8 11Q8 0 0 0"/>
+    <path transform="translate(16 18) rotate(16)" fill="#829dff" d="M0 0Q-8 0 -8 11L-12 17L-4 16L0 20L4 16L12 17L8 11Q8 0 0 0"/>
+    <path transform="translate(43 34) rotate(-18)" fill="#829dff" d="M0 0Q-8 0 -8 11L-12 17L-4 16L0 20L4 16L12 17L8 11Q8 0 0 0"/></symbol>
+  <symbol id="icon-lotus" viewBox="0 0 64 64">
+    <path transform="rotate(-65 32 48)" fill="#ae5088" d="M32 50Q10 34 32 8Q54 34 32 50"/>
+    <path transform="rotate(65 32 48)" fill="#ae5088" d="M32 50Q10 34 32 8Q54 34 32 50"/>
+    <path transform="rotate(-35 32 48)" fill="#e67ecc" d="M32 50Q10 34 32 8Q54 34 32 50"/>
+    <path transform="rotate(35 32 48)" fill="#e67ecc" d="M32 50Q10 34 32 8Q54 34 32 50"/>
+    <path transform="rotate(0 32 48)" fill="#ffbfeb" d="M32 50Q10 34 32 8Q54 34 32 50"/></symbol>
+  <symbol id="icon-daisy" viewBox="0 0 64 64"><g fill="#fff9ee">
+    <path transform="rotate(0.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
+    <path transform="rotate(30.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
+    <path transform="rotate(60.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
+    <path transform="rotate(90.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
+    <path transform="rotate(120.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
+    <path transform="rotate(150.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
+    <path transform="rotate(180.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
+    <path transform="rotate(210.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
+    <path transform="rotate(240.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
+    <path transform="rotate(270.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
+    <path transform="rotate(300.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
+    <path transform="rotate(330.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/></g><circle cx="32" cy="32" r="10" fill="#ffc039"/></symbol>
+</svg>
+
+<dialog id="flowers" aria-labelledby="flowerTitle">
+  <div class="pickerHeading">
+    <h2 id="flowerTitle">Choose a flower</h2>
+    <button id="closeFlowers" aria-label="Close flower picker">×</button>
+  </div>
+  <div id="flowerGrid">
+    <button id="roses" aria-pressed="true">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-roses"/></svg>
+      Roses
+    </button>
+    <button id="tulips" aria-pressed="false">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-tulips"/></svg>
+      Tulips
+    </button>
+    <button id="sunflower" aria-pressed="false">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-sunflower"/></svg>
+      Sunflower
+    </button>
+    <button id="lily" aria-pressed="false">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-lily"/></svg>
+      Lily
+    </button>
+    <button id="lavender" aria-pressed="false">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-lavender"/></svg>
+      Lavender
+    </button>
+    <button id="peony" aria-pressed="false">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-peony"/></svg>
+      Peony
+    </button>
+    <button id="bluebell" aria-pressed="false">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-bluebell"/></svg>
+      Bluebell
+    </button>
+    <button id="lotus" aria-pressed="false">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-lotus"/></svg>
+      Lotus
+    </button>
+    <button id="daisy" aria-pressed="false">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-daisy"/></svg>
+      Daisy
+    </button>
+  </div>
+</dialog>
+
+<dialog id="editor" aria-labelledby="editorTitle">
+  <form id="editForm">
+    <h2 id="editorTitle">Personalize your bouquet</h2>
+    <label>Title<input id="titleInput" maxlength="40" required></label>
+    <label>Recipient<input id="recipientInput" maxlength="30" required></label>
+    <label>Petal message<textarea id="messageInput" rows="2" maxlength="72" required></textarea></label>
+    <label>Tagline<input id="taglineInput" maxlength="90" required></label>
+    <p id="saveNote">Changes are saved in this browser.</p>
+    <div class="actions">
+      <button type="button" id="cancel">Cancel</button>
+      <button type="submit">Apply</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="composer" aria-labelledby="composeTitle">
+  <form id="sendForm">
+    <div class="pickerHeading">
+      <h2 id="composeTitle">Send your flowers</h2>
+      <button id="closeComposer" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="giftSummary">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use id="chosenIcon"/></svg>
+      <div><strong id="giftChoice"></strong><div id="petalPreview"></div></div>
+    </div>
+    <label>Recipient’s email<input id="address" type="email" required maxlength="254" autocomplete="off" placeholder="someone@example.com"></label>
+    <div class="names">
+      <label>Dear<input id="dear" maxlength="30" required></label>
+      <label>From<input id="signature" required maxlength="50" placeholder="Your name"></label>
+    </div>
+    <label class="stationery">Your letter
+      <textarea id="letter" required rows="5" maxlength="1600" placeholder="I picked these flowers for you because…"></textarea>
+    </label>
+    <label>Private send code<input id="code" type="password" required autocomplete="off" placeholder="Set by the site owner"></label>
+    <small>Anyone with the emailed link can read this letter.</small>
+    <div class="actions">
+      <button type="button" id="tryGift">Preview</button>
+      <button id="deliver" type="submit">Send flowers</button>
+    </div>
+    <div id="delivery" role="status"></div>
+  </form>
+</dialog>
+<dialog id="mail" aria-labelledby="mailTitle">
+  <button id="exitPreview" hidden>Back to draft</button>
+  <div id="sealed">
+    <h2 id="mailTitle">A letter for you</h2>
+    <button id="envelope" aria-label="Open your letter">
+      <span class="flap"></span>
+      <span class="peek">♥</span>
+      <span class="pocket"></span>
+      <span class="seal">♥</span>
+      <span class="floatHearts" aria-hidden="true">♡　♥　♡</span>
+    </button>
+    <p id="mailHint" role="status">Tap the heart to open</p>
+  </div>
+  <article id="paper" hidden>
+    <span aria-hidden="true">❦</span>
+    <h2 id="greeting"></h2>
+    <div id="letterBody" dir="auto"></div>
+    <p id="signed"></p>
+    <button id="reveal">See my flowers <span aria-hidden="true">✿</span></button>
+  </article>
+</dialog>
+<script src="script.js"></script>
+<script src="letter.js"></script>
+</body>
+</html>

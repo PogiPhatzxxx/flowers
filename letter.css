@@ -1,0 +1,112 @@
+.starting > :is(header,canvas,#caption,#tagline,#credit,#palette),
+.giftView :is(#edit,#flowerPicker,#palette,#write) { display:none!important }
+#write,#reread,#exitPreview,#reveal {
+  display:flex; gap:7px; justify-content:center; align-items:center;
+  height:44px; padding:0 16px; border-radius:28px; white-space:nowrap;
+  font:500 14px system-ui; color:#351522; background:#ffcada;
+}
+#write span { font:19px Georgia }
+#reread { background:#281824; color:#ffe9f0; border:1px solid #ffbeda55 }
+#staticFlower { position:fixed; inset:0; margin:auto; width:min(72vw,52vh) }
+#composer { width:min(460px,94vw); padding:20px }
+#composer .pickerHeading { margin:0 }
+#closeComposer { width:36px; height:36px; font-size:25px }
+#sendForm { gap:12px }
+#sendForm small,#delivery { font:13px/1.4 system-ui; color:#ffcedc }
+#delivery:empty {display:none}
+#sendForm button:disabled { opacity:.6; cursor:wait }
+#sendForm .names { display:grid;grid-template-columns:1fr 1fr;gap:10px }
+.names label { min-width:0 }
+.giftSummary { display:flex;align-items:center;gap:12px;overflow-wrap:anywhere }
+.giftSummary svg { width:46px;flex:none }
+#giftChoice { text-transform:capitalize;font:italic 19px Georgia }
+#petalPreview { color:#dfbdcd;font:13px system-ui }
+#letter {
+  color:#57243b; border:none; font:17px/1.65 Georgia,serif;
+  background:repeating-linear-gradient(#fff7ec 0 27px,#efd7ca 27px 28px);
+  background-position:0 9px;
+}
+#mail {
+  width:100vw; max-width:none; height:100dvh; max-height:none;
+  margin:0; padding:18px; border:0; border-radius:0;
+  background:radial-gradient(ellipse at 50% 42%,#59283f,#1b1020 55%,#080611);
+  color:#fff0e9; text-align:center;
+}
+#mail[open] { display:flex; flex-direction:column; align-items:center }
+#mail::backdrop { background:#0e0810 }
+#exitPreview { flex:none; align-self:flex-start; color:#ffe0e9; background:#ffffff10 }
+#sealed { margin:auto; width:100%; padding:35px 0 }
+#mailTitle { font-size:clamp(30px,6vw,48px); overflow-wrap:anywhere }
+#mailHint { color:#f9c5d7; font:16px Georgia,serif }
+#envelope {
+  position:relative; isolation:isolate; width:min(70vw,310px); aspect-ratio:1.56;
+  margin:100px auto 50px; background:#ad4b71; border-radius:12px;
+  perspective:950px; box-shadow:0 21px 60px #0f030977;
+  animation: hoverMail 3.8s ease-in-out infinite;
+}
+#envelope span { position:absolute }
+.pocket,.flap { inset:0; border-radius:11px }
+.pocket {
+  z-index:2; background:linear-gradient(34deg,#ffd7d6 49.5%,transparent 50%),
+    linear-gradient(-34deg,#f7b5c3 49.5%,transparent 50%),#f399b2;
+  clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%);
+}
+.flap {
+  background:linear-gradient(#ffe4df,#f6a7ba);
+  clip-path:polygon(0 0,100% 0,50% 59%); transform-origin:top; z-index:3;
+}
+.peek {
+  inset:6% 7%; background:#fff6e8; border-radius:8px;
+  display:grid; place-items:center; color:#c23d69; font-size:38px;
+}
+.seal {
+  top:53%;left:50%; transform:translate(-50%,-50%); z-index:4;
+  background:radial-gradient(circle at 35% 25%,#ed6985,#981d49);
+  border:3px double #ffbdab; border-radius:50%; width:56px;height:56px;
+  display:grid; place-items:center; box-shadow:0 6px 15px #72102644; font:27px Georgia;
+}
+.floatHearts { color:#ffced3; font-size:30px; opacity:0; z-index:5 }
+.opening #envelope { animation:none }
+.opening .seal { animation:unseal .28s forwards }
+.opening .flap { animation:unfold .54s .12s forwards }
+.opening .peek { animation:liftPaper .42s .51s both }
+.opening .floatHearts { animation:hearts .8s .08s ease-out both }
+#paper {
+  margin:auto; width:min(510px,90vw); box-sizing:border-box;
+  background:linear-gradient(135deg,#fffdf4,#ffece0);
+  color:#552737; padding:clamp(22px,5vw,42px); border-radius:12px;
+  box-shadow:0 32px 90px #10050d90; outline:1px solid #cc916766; outline-offset:-10px;
+  animation:readPaper .48s ease-out both;
+}
+#paper>span { font-size:32px;color:#a95062 }
+#paper h2,#signed { overflow-wrap:anywhere; text-align:left; font:italic 26px Georgia }
+#letterBody {
+  white-space:pre-wrap; overflow-wrap:anywhere; text-align:start;
+  font:clamp(17px,3vw,20px)/1.65 Georgia; margin:18px 0;
+}
+#signed { text-align:right }
+#reveal { margin:22px auto 0; background:#862b4d; color:white }
+@keyframes hoverMail {50% { transform:translateY(-8px) rotate(-1deg) }}
+@keyframes unseal { to { opacity:0;transform:translate(-50%,-50%) scale(1.6) }}
+@keyframes unfold {
+  49% { z-index:3 }
+  51% { z-index:-1 }
+  to { transform:rotateX(178deg); z-index:-1 }
+}
+@keyframes liftPaper {to { transform:translateY(-58%) rotate(-3deg) }}
+@keyframes hearts {40% { opacity:1 } to { opacity:0;transform:translateY(-155px) scale(1.4) }}
+@keyframes readPaper {from {opacity:0;transform:translateY(45px) scale(.8) rotate(-3deg)}}
+@media(max-width:740px) {
+  header { flex-wrap:wrap;justify-content:center;gap:5px }
+  h1 { flex-basis:100%;justify-content:center }
+  #edit,#flowerPicker,#write { padding:0 10px; height:40px; font-size:13px }
+  #replay { width:40px; height:40px }
+  #tagline { top:calc(var(--top) + 102px) }
+}
+@media(max-width:365px) {
+  #write span { display:none }
+  #flowerPicker,#edit,#write { padding:0 8px }
+}
+@media(prefers-reduced-motion:reduce) {
+  #envelope,#envelope span,#paper { animation:none!important }
+}
