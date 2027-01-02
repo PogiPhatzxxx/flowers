@@ -11,13 +11,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="letter.css">
+<link rel="stylesheet" href="studio.css">
 </head>
 <body class="starting">
 <canvas id="bouquetCanvas" role="img" aria-label="A bouquet of roses made of letters"></canvas>
+<canvas id="pondCanvas" hidden role="img" aria-label="Red spider lilies reflected in a pond"></canvas>
 <header>
   <h1><svg viewBox="0 0 36 48" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
     <path d="M13 45Q23 35 19 23M19 24C8 23 5 14 6 8Q16 8 22 17M18 23Q29 23 31 6C22 7 14 14 14 21M9 8Q12 0 23 4L27 7M13 9Q17 4 22 9M19 35Q8 36 4 26Q16 26 19 35M19 30Q26 22 33 24Q29 31 19 30"/>
   </svg><span id="heading">Ph4txzPuge</span></h1>
+  <button id="build" aria-haspopup="dialog">Wraps</button>
   <button id="flowerPicker" aria-haspopup="dialog" aria-controls="flowers" hidden>
     <span id="currentFlower">Roses</span>
     <svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true">
@@ -34,7 +37,6 @@
 <div id="palette" role="group" aria-label="Flower color" hidden></div>
 <p id="tagline">itlog</p>
 <p id="caption"><span id="messageText"></span><span id="heart" hidden>♥</span></p>
-<span id="credit">Puge talaga si ph4txzhh</span>
 
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <symbol id="icon-roses" viewBox="0 0 64 64"><g fill="#bc2447">
@@ -126,6 +128,13 @@
     <path transform="rotate(-35 32 48)" fill="#e67ecc" d="M32 50Q10 34 32 8Q54 34 32 50"/>
     <path transform="rotate(35 32 48)" fill="#e67ecc" d="M32 50Q10 34 32 8Q54 34 32 50"/>
     <path transform="rotate(0 32 48)" fill="#ffbfeb" d="M32 50Q10 34 32 8Q54 34 32 50"/></symbol>
+  <symbol id="icon-spiderlily" viewBox="0 0 64 64">
+    <path d="M32 60 Q36 45 30 30" fill="none" stroke="#88a259" stroke-width="3"/>
+    <g stroke="#ff3944" fill="none" stroke-linecap="round">
+      <path stroke-width="1.4" d="M31 31Q13 27 4 11M31 31Q17 20 17 3M31 31Q28 20 30 4M31 31Q45 23 46 5M31 31Q53 25 60 10"/>
+      <path stroke-width="3.6" d="M31 31Q5 15 7 37M31 31Q16 12 9 25M31 31Q14 28 17 46M31 31Q52 11 56 34M31 31Q45 24 49 45M31 31Q41 39 32 44"/>
+    </g>
+  </symbol>
   <symbol id="icon-daisy" viewBox="0 0 64 64"><g fill="#fff9ee">
     <path transform="rotate(0.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
     <path transform="rotate(30.0 32 32)" d="M32 30C9 -4 54 -4 32 30"/>
@@ -146,6 +155,7 @@
     <h2 id="flowerTitle">Choose a flower</h2>
     <button id="closeFlowers" aria-label="Close flower picker">×</button>
   </div>
+  <button id="spiderlily" class="pondLink" aria-pressed="false"><svg viewBox="0 0 64 64"><use href="#icon-spiderlily"/></svg>Spider Lily Pond</button>
   <div id="flowerGrid">
     <button id="roses" aria-pressed="true">
       <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-roses"/></svg>
@@ -203,32 +213,52 @@
 <dialog id="composer" aria-labelledby="composeTitle">
   <form id="sendForm">
     <div class="pickerHeading">
-      <h2 id="composeTitle">Send your flowers</h2>
+      <h2 id="composeTitle">Share your flowers</h2>
       <button id="closeComposer" type="button" aria-label="Close">×</button>
     </div>
     <div class="giftSummary">
       <svg viewBox="0 0 64 64" aria-hidden="true"><use id="chosenIcon"/></svg>
       <div><strong id="giftChoice"></strong><div id="petalPreview"></div></div>
     </div>
-    <label>Recipient’s email<input id="address" type="email" required maxlength="254" autocomplete="off" placeholder="someone@example.com"></label>
     <div class="names">
       <label>Dear<input id="dear" maxlength="30" required></label>
       <label>From<input id="signature" required maxlength="50" placeholder="Your name"></label>
     </div>
+    <label>Occasion<select id="occasion"><option value="">Write my own</option><option>Birthday</option><option>Anniversary</option><option>Thank you</option><option>Just because</option></select></label>
     <label class="stationery">Your letter
       <textarea id="letter" required rows="5" maxlength="1600" placeholder="I picked these flowers for you because…"></textarea>
     </label>
-    <label>Private send code<input id="code" type="password" required autocomplete="off" placeholder="Set by the site owner"></label>
-    <small>Anyone with the emailed link can read this letter.</small>
-    <div class="actions">
-      <button type="button" id="tryGift">Preview</button>
-      <button id="deliver" type="submit">Send flowers</button>
-    </div>
+    <details><summary>Scene & stationery</summary>
+      <div class="names">
+        <label>Background<select id="scene"><option>stars</option><option>moon</option><option>sunset</option><option>sakura</option></select></label>
+        <label>Paper<select id="paperStyle"><option>cream</option><option>rose</option><option>sage</option></select></label>
+        <label>Lettering<select id="writing"><option>classic</option><option>script</option><option>typewriter</option></select></label>
+        <label>Seal<select id="sealStyle"><option>heart</option><option>flower</option><option>star</option></select></label>
+      </div>
+    </details>
+    <details><summary>Photos, voice & music</summary>
+      <small>Up to three photos and 2.7 MB total after photo resizing. Use music you have permission to share.</small>
+      <label>Photos<input type="file" id="photos" accept="image/*" multiple></label>
+      <label>Background music<input type="file" id="music" accept="audio/mpeg,audio/mp4,audio/wav,audio/ogg"></label>
+      <button type="button" id="record">Record voice · 30s</button>
+      <audio id="listen" hidden controls></audio>
+      <button type="button" id="discard" hidden>Remove recording</button>
+    </details>
+    <label>Optional password<input id="secret" type="password" minlength="6" maxlength="100" autocomplete="new-password" placeholder="Share separately, 6+ characters"></label>
+    <small>No login needed. Create a link to share with any messaging or email app. Anyone with the link and any required password can view this gift for 180 days. Copy the link before closing this window.</small>
+    <div class="actions"><button type="button" id="tryGift">Preview</button><button type="button" id="shareGift">Create link & QR</button></div>
+    <div id="sharing" hidden></div>
+    <details id="direct"><summary>Site owner · email delivery</summary>
+    <label>Recipient’s email<input id="address" type="email" required maxlength="254" autocomplete="off" placeholder="someone@example.com"></label>
+    <label>Schedule in your local time (optional)<input id="due" type="datetime-local"></label>
+    <label>Private send code<input id="code" type="password" required autocomplete="off"></label>
+    <button id="deliver" type="submit">Send flowers</button></details>
     <div id="delivery" role="status"></div>
   </form>
 </dialog>
 <dialog id="mail" aria-labelledby="mailTitle">
   <button id="exitPreview" hidden>Back to draft</button>
+  <form id="unlock" hidden><h2>A secret letter</h2><label>Password<input type="password" id="pass" required maxlength="100"></label><button>Unlock</button><p id="unlockError" role="alert"></p></form>
   <div id="sealed">
     <h2 id="mailTitle">A letter for you</h2>
     <button id="envelope" aria-label="Open your letter">
@@ -245,9 +275,55 @@
     <h2 id="greeting"></h2>
     <div id="letterBody" dir="auto"></div>
     <p id="signed"></p>
+    <div id="memories"></div>
+    <audio id="voice" controls hidden></audio><audio id="track" controls loop hidden></audio>
     <button id="reveal">See my flowers <span aria-hidden="true">✿</span></button>
   </article>
 </dialog>
+<dialog id="wrapGallery" aria-labelledby="wrapHeading">
+  <div class="pickerHeading"><h2 id="wrapHeading">Start with a wrap</h2><button id="closeWrap" aria-label="Close">×</button></div>
+  <p>Choose an empty wrap, then add up to 12 stems.</p>
+  <details><summary>Community bouquets</summary><div id="community"></div></details>
+  <div id="wrapOptions"></div>
+  <button id="resume" hidden>Continue my bouquet</button>
+  <button id="openPond" class="pondLink"><svg viewBox="0 0 64 64"><use href="#icon-spiderlily"/></svg>Spider Lily Pond</button>
+  <button id="ready">Explore ready-made bouquets →</button>
+</dialog>
+<aside id="builder" hidden aria-label="Bouquet builder">
+  <div class="row"><strong id="wrapTitle"></strong><button id="collapse">Hide</button></div>
+  <div id="tools">
+    <label>Flower<select id="stemFlower"></select></label>
+    <label>Color<select id="stemColor"></select></label>
+    <div class="row"><button id="removeStem" aria-label="Remove one">−</button><output id="quantity"></output><button id="addStem">+ Add</button></div>
+    <div class="row"><span id="total" aria-live="polite"></span><button id="undoStem">Undo</button><button id="clearStems">Clear</button></div>
+    <button id="stemWheel" type="button">Color wheel</button>
+    <div id="stemList"></div>
+    <small>Choose a stem to move, resize or recolor.</small>
+    <section id="placement" hidden aria-label="Stem placement">
+      <strong id="placing"></strong>
+      <small>Drag on the map to place this flower.</small>
+      <div id="flowerMap" aria-hidden="true"></div>
+      <label>Left ↔ Right<input id="posX" type="range" min="-125" max="125"></label>
+      <label>Low ↔ High<input id="posY" type="range" min="25" max="170"></label>
+      <label>Back ↔ Front<input id="posZ" type="range" min="-65" max="80"></label>
+      <label>Size <output id="sizeReadout"></output><input id="posSize" type="range" min="15" max="90"></label>
+      <div class="row"><button id="autoPlace">Reset stem</button><button id="donePlace">Done</button></div>
+    </section>
+    <button id="changeStem" hidden></button>
+  </div>
+</aside>
+<dialog id="colorDialog" aria-labelledby="wheelHeading">
+  <form method="dialog">
+    <h2 id="wheelHeading">Petal color</h2>
+    <div id="colorDisk" tabindex="0" role="group" aria-label="Left and right change hue. Up and down change saturation."><span id="colorMarker"></span></div>
+    <label>Brightness<input id="brightness" type="range" min="0" max="100" step="any"></label>
+    <label>Hex color<span class="colorRow"><span id="sample"></span><input id="hexColor" required maxlength="7" spellcheck="false"></span></label>
+    <div class="actions"><button type="button" onclick="this.closest('dialog').close()">Cancel</button><button value="use">Use color</button></div>
+  </form>
+</dialog>
+<script src="studio.js"></script>
+<script src="pond.js"></script>
+<script src="builder.js"></script>
 <script src="script.js"></script>
 <script src="letter.js"></script>
 </body>

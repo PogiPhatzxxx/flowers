@@ -1,10 +1,20 @@
 function startBouquet(received) {
 const flowerColors = { roses: 'red', tulips: 'orchid', sunflower: 'gold',
-  lily: 'white', lavender: 'violet', peony: 'pink', bluebell: 'blue', lotus: 'orchid', daisy: 'white' };
+  lily: 'white', lavender: 'violet', peony: 'pink', bluebell: 'blue', lotus: 'orchid', daisy: 'white', spiderlily: 'red' };
 {
   const getElement = elementId => document.getElementById(elementId),
     prefersReducedMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  getElement('openPond').onclick=()=>{
+    getElement('ready').click();
+    getElement('spiderlily').click();
+  };
   // Text editor and browser-local preferences
+  const pondCanvas = getElement('pondCanvas');
+  const pond = createPond(pondCanvas,prefersReducedMotion);
+  function showPond(show) {
+    pondCanvas.hidden=!show;
+    document.body.classList.toggle('pondMode',show);
+  }
   const editor = getElement('editor');
   const storageKey = 'ph4txz.bouquet.text.v1';
   const bouquet = {
@@ -188,6 +198,11 @@ vec3 wrapperPosition(float angle, float along) {
     float rimHeight = depth > 0.0 ? mix(0.46, -0.18, pow(depth, 0.55)) + 0.12 * fold * depth
                                   : mix(0.46, 1.64, pow(-depth, 0.62));
     float rimWidth = depth > 0.0 ? mix(1.10, 0.66, depth) : mix(1.10, 0.92, -depth);
+    if(uWrap==1) rimHeight+=.24*abs(cos(angle))-.12*cos(4.*angle);
+    if(uWrap==2){rimHeight+=.49*cos(angle);rimWidth*=.87;}
+    if(uWrap==3){rimHeight+=.31*abs(sin(5.*angle));rimWidth*=1.1;}
+    if(uWrap==4){rimHeight+=.19*abs(sin(8.*angle));rimWidth+=.10*cos(16.*angle);}
+    if(uWrap==5){rimHeight+=.47*abs(cos(angle));rimWidth+=.15*cos(6.*angle);}
     height = mix(-0.80, rimHeight, progress);
     radius = 0.155 + (rimWidth - 0.155) * mix(1.0 - pow(1.0 - progress, 1.7), progress, 0.35);
     radius *= 1.0 + 0.055 * progress * sin(angle * 13.0);
@@ -201,9 +216,43 @@ vec3 wrapperPosition(float angle, float along) {
 precision highp float;
 uniform float uTimeline, uMotionTime, uPulse;
 uniform float uFlowerBlend, uSunflower, uFold;
+uniform int uWrap;
+uniform bool uPond;
+uniform vec4 uLayout[12], uPaint[12];
+uniform vec3 uPaper, uTrim;
 uniform int uSpecies;
 const int LILY = 1, LAVENDER = 2, PEONY = 3, BLUEBELL = 4, LOTUS = 5, DAISY = 6;
 uniform vec3 uFlowerColor, uHighlightColor, uShadowColor;
+int kind;
+float tulip;
+vec3 baseColor,brightColor,darkColor;
+bool prepareGrid(float part,float group,float piece) {
+  kind=uSpecies;
+  tulip=uFlowerBlend;
+  baseColor=uFlowerColor;
+  brightColor=uHighlightColor;
+  darkColor=uShadowColor;
+  if(uPond){
+    kind=9;
+    tulip=0.;
+    return part<.5 || (part>1.5 && part<2.5 && piece<11.5);
+  }
+  if(uWrap==0) return part>=.5 || group<6.5;
+  if(part<.5){
+    int slot=int(group);
+    vec4 paint=uPaint[slot];
+    kind=int(paint.w);
+    tulip=kind==7?1.:0.;
+    baseColor=paint.rgb;
+    brightColor=mix(baseColor,vec3(1.),.59);
+    darkColor=baseColor*.24;
+    if(kind==7)kind=0;
+    return uLayout[slot].w>.001 && (tulip==0. || piece>20.5);
+  }
+  if(part>1.5 && part<2.5) return piece<11.5 && uLayout[min(11,int(piece))].w>.001;
+  if(part>2.5 && part<3.5) return uWrap==3;
+  return true;
+}
 ${shapeShaders.petalPosition}
 ${shapeShaders.wrapperPosition}
 vec3 rotateVector(vec3 vectorValue, vec3 axis, float angle) {
@@ -213,19 +262,27 @@ vec3 rotateVector(vec3 vectorValue, vec3 axis, float angle) {
 float randomValue(float seed) { return fract(sin(seed * 78.233) * 43758.5453); }
 // A reversible wave crosses the bouquet, starting at the center.
 float tulipWeight(float roseIndex) {
+  if(uWrap>0) return tulip;
   float delay = roseIndex * .045;
-  return smoothstep(delay, delay + .73, uFlowerBlend);
+  return smoothstep(delay, delay + .73, tulip);
 }
 float arrivalTime(float roseIndex) {
+  if(uPond){
+    float index=mod(roseIndex,6.);
+    return index<.5 ? -.45 : 1.+index*.78;
+  }
+  if(uWrap>0) return 1.9 + .18 * roseIndex;
   if (roseIndex < .5) return 1.9;
   return mix(7.3 + .55 * (roseIndex - 1.), 1.9, uSunflower);
 }
 float bloomProgress(float roseIndex) {
+  if(uPond) roseIndex=mod(roseIndex,6.);
   float bloom =
       clamp((uTimeline - arrivalTime(roseIndex) - .25) / (roseIndex < .5 ? 1.45 : 1.8), 0., 1.);
   return bloom * bloom * (3. - 2. * bloom);
 }
 vec3 roseCenter(float roseIndex) {
+  if(uWrap>0) return uLayout[min(int(roseIndex),11)].xyz;
   vec3 center = roseIndex < .5    ? vec3(0., .92, .24)
          : roseIndex < 1.5 ? vec3(-.60, 1.20, -.32)
          : roseIndex < 2.5 ? vec3(.62, 1.15, -.30)
@@ -261,9 +318,9 @@ bool extraGrid(float part, float groupIndex, float pieceIndex) {
   return part > 1.5 && part < 3.5 && (part > 2.5 || pieceIndex > .5);
 }
 bool hiddenGrid(float part, float groupIndex, float pieceIndex) {
-  if (part < .5 && uSpecies == LILY && pieceIndex > 11.5) return true;
+  if (part < .5 && kind == LILY && pieceIndex > 11.5) return true;
   if (uSunflower >= 1.) return extraGrid(part, groupIndex, pieceIndex);
-  return uSunflower <= 0. && uFlowerBlend >= 1. && part < .5 && pieceIndex < 20.5;
+  return uSunflower <= 0. && tulip >= 1. && part < .5 && pieceIndex < 20.5;
 }
 vec3 sunflowerCenter() {
   return vec3(.045 * sin(uMotionTime), .77, .34);
@@ -330,7 +387,23 @@ vec3 gardenFlower(float piece, float across, float along, float opening) {
   float edge = across * across;
   float angle = piece * 2.399963;
   float spread = .25 + .75 * opening;
-  if (uSpecies == LILY) {
+  if(kind==9){
+    // Recurved petals under long, rising filaments.
+    if(piece<13.5){
+      float curl=along*(1.2+opening*2.8);
+      return radialPoint(angle+.25*curve,(.07+.89*sin(2.1*along))*spread,
+        across*.116*curve,-.19+.51*sin(curl)+.08*sin(3.*angle)*along+.055*edge);
+    }
+    float radius=(.12+(.96+.19*cos(angle*3.))*along)*spread;
+    float height=-.13+.31*along+(.82+.26*sin(angle*4.))*along*along;
+    return radialPoint(angle,radius,across*(.009+.046*smoothstep(.93,.99,along)),height);
+  }
+  if(kind==8){
+    if(piece<8.5) return radialPoint((piece+across*.5)*.698132,.42*along,0.,.24-.12*along*along);
+    return radialPoint((piece-9.)*.314159,.32+.88*along*spread,
+      across*.18*pow(curve,.65),.08+.10*curve+.5*(1.-opening)*along);
+  }
+  if (kind == LILY) {
     // Six recurved petals surround six stamens.
     if (piece < 5.5) {
       float flare = pow(along, 2.4);
@@ -340,16 +413,16 @@ vec3 gardenFlower(float piece, float across, float along, float opening) {
     }
     return radialPoint(piece * 1.0472, .24 * along, across * (.014 + .055 * smoothstep(.84,.94,along)), -.26 + along * .96);
   }
-  if ((uSpecies == LAVENDER && piece > 27.5) || (uSpecies == BLUEBELL && piece > 24.5)) {
+  if ((kind == LAVENDER && piece > 27.5) || (kind == BLUEBELL && piece > 24.5)) {
     if (piece > 27.5) {
       vec3 stalk = radialPoint(across * 3.14159,.026,0.,-.52 + 1.58 * along);
-      if (uSpecies == LAVENDER) stalk.x += .07 * along * sin(uMotionTime);
+      if (kind == LAVENDER) stalk.x += .07 * along * sin(uMotionTime);
       return stalk;
     }
     float branch = piece - 24.;
     return radialPoint(branch * 2.4, .27 * along, across * .024,.11 + branch * .213 + .055 * curve);
   }
-  if (uSpecies == LAVENDER) {
+  if (kind == LAVENDER) {
     // Paired florets taper toward the end of each spike.
     float level = floor(piece / 2.) / 14.;
     float size = (.31 - .13 * level) * smoothstep(.36 * level, .6 + .36 * level, opening);
@@ -358,14 +431,14 @@ vec3 gardenFlower(float piece, float across, float along, float opening) {
         -.47 + 1.44 * level + size * (.83 * along + .15 * edge))
         + vec3(.07 * level * sin(uMotionTime),0.,0.);
   }
-  if (uSpecies == PEONY) {
+  if (kind == PEONY) {
     float ring = piece / 28.;
     float ruffle = sin(10. * across + piece) * .075 + .035 * sin(across * 19.);
     float radius = .06 + (.26 + .77 * ring) * sin(along * 1.88) * (.54 + .46 * opening);
     return radialPoint(angle + .26 * along, radius, across * (.18 + .31 * ring) * sin(2.12 * along),
         -.37 + (1.24 - .44 * ring) * along + ruffle * along * along - .11 * edge);
   }
-  if (uSpecies == BLUEBELL) {
+  if (kind == BLUEBELL) {
     // Five hanging bells with flared, scalloped lips.
     float bell = floor(piece / 5.);
     float turn = bell * 2.4;
@@ -376,7 +449,7 @@ vec3 gardenFlower(float piece, float across, float along, float opening) {
         -.51 * along + .09 * lip * edge);
     return anchor + cup + radialPoint(turn,.11 * along,0.,0.);
   }
-  if (uSpecies == LOTUS) {
+  if (kind == LOTUS) {
     float tier = floor(piece / 8.);
     float tilt = .15 + (.24 + .37 * tier) * opening;
     return radialPoint(angle, .07 + sin(tilt) * along * 1.08 + .18 * curve,
@@ -392,7 +465,39 @@ vec3 gardenFlower(float piece, float across, float along, float opening) {
       .056 + .11 * curve + .58 * (1. - opening) * along + .06 * sin(piece));
 }
 
+// Each of the six flowers has a mirrored mesh beneath the pond.
+vec3 pondPoint(float part,float group,float piece,float across,float along){
+  float slot=part<.5 ? group : piece;
+  float index=mod(slot,6.);
+  vec3 center=index<.5 ? vec3(0.,1.20,.22) :
+              index<1.5 ? vec3(-1.08,.84,.22) :
+              index<2.5 ? vec3(.91,1.23,-.18) :
+              index<3.5 ? vec3(-.66,1.63,-.38) :
+              index<4.5 ? vec3(1.23,.54,.46) : vec3(.37,1.74,-.55);
+  float elapsed=uTimeline-arrivalTime(index);
+  float size=(index<.5 ? .61 : .46+.026*cos(index))*smoothstep(0.,.46,elapsed);
+  center.x+=.035*sin(uMotionTime*1.2+index);
+  vec3 root=vec3(center.x*.33,0.,center.z*.55);
+  center=mix(root,center,smoothstep(-1.,.24,elapsed));
+  vec3 point;
+  if(part<.5){
+    vec3 flower=gardenFlower(piece,across,along,bloomProgress(index));
+    flower.y+=.19;
+    flower=rotateVector(flower,vec3(0,1,0),index*1.9);
+    point=center+size*rotateVector(flower,vec3(0,0,1),-.22*center.x);
+  }else{
+    point=mix(root,center,vec3(along*along,along,along*along));
+    point+=.018*vec3(cos(across*3.14159),0.,sin(across*3.14159));
+  }
+  if(slot>=6.){
+    point.y=-point.y;
+    point.x+=smoothstep(0.,.25,-point.y)*(.018*sin(65.*point.y+2.4*uMotionTime)
+                                        +.012*sin(27.*point.y-uMotionTime));
+  }
+  return point;
+}
 vec3 surfacePosition(float part, float roseIndex, float pieceIndex, float across, float along) {
+  if(uPond) return pondPoint(part,roseIndex,pieceIndex,across,along);
   vec3 position;
   if (part < .5) {
     float bloom = bloomProgress(roseIndex),
@@ -404,7 +509,7 @@ vec3 surfacePosition(float part, float roseIndex, float pieceIndex, float across
     float blend = tulipWeight(roseIndex);
     float swirl = 4. * blend * (1. - blend);
     position = vec3(0.);
-    if (uSpecies != 0) {
+    if (kind != 0) {
       position = gardenFlower(pieceIndex, across, along, opening);
     } else if (blend < 1.) {
       position = petalPosition(pieceIndex, across, along, opening) * (1. - blend);
@@ -419,13 +524,14 @@ vec3 surfacePosition(float part, float roseIndex, float pieceIndex, float across
       tulip = rotateVector(tulip, vec3(0,1,0), .82 * (1. - unfurl));
       position += blend * tulip;
     }
+    if(uWrap>0) scaleFactor *= uLayout[int(roseIndex)].w / (roseIndex < .5 ? .52 : .385);
     position *= scaleFactor;
     position = rotateVector(position, vec3(0,1,0), swirl * .68);
     position.y += .09 * swirl;
     position = rotateVector(position, vec3(0, 1, 0), roseIndex * 1.9 + (roseIndex < .5 ? .12 : 0.));
     vec3 center = roseCenter(roseIndex),
          normal = normalize(vec3(center.x * .42, 1., center.z * .50 + .16));
-    if (uSpecies == DAISY || uSpecies == LILY)
+    if (kind == DAISY || kind == 8 || kind == LILY)
       normal = normalize(vec3(center.x * .36,.72,.91 + .18 * center.z));
     vec3 tiltAxis = cross(vec3(0, 1, 0), normal);
     position =
@@ -438,7 +544,8 @@ vec3 surfacePosition(float part, float roseIndex, float pieceIndex, float across
                    : pieceIndex < 8.5 ? vec3((pieceIndex * 2. - 15.) * .30, .15, .12)
                                       : beadPosition((pieceIndex - 9.) * 2. + mod(pieceIndex, 2.)),
          stemBase = vec3(stemTop.x * .07, -.86, stemTop.z * .07);
-    if (uSpecies == DAISY && pieceIndex < 6.5) {
+    if (uWrap>0 && pieceIndex<11.5) stemTop = roseCenter(pieceIndex);
+    if (kind == DAISY && pieceIndex < 6.5) {
       stemTop = roseCenter(pieceIndex);
       stemTop += .065 * normalize(vec3(stemTop.x * .36,.72,.91 + .18 * stemTop.z));
     }
@@ -515,6 +622,7 @@ vec3 surfacePosition(float part, float roseIndex, float pieceIndex, float across
   return position;
 }
 float revealTime(float part, float roseIndex, float pieceIndex, float along) {
+  if(uPond && part>1.5) return -1.;
   return part < .5    ? arrivalTime(roseIndex)
          : part < 1.5 ? (along < .34 ? .05 + 1.3 * along : .55 + 2.6 * (along - .34))
          : part < 2.5 ? (pieceIndex < 8.5 ? 1.55 : 1.75) + .9 * along
@@ -526,7 +634,7 @@ float revealTime(float part, float roseIndex, float pieceIndex, float along) {
          : part < 9.5 ? 6.6 + 1.5 * randomValue(pieceIndex)
                       : .1 + 1.5 * randomValue(pieceIndex);
 }
-vec3 surfaceColor(float part, float roseIndex, float pieceIndex, float across, float along,
+vec3 shadeSurface(float part, float roseIndex, float pieceIndex, float across, float along,
                   vec3 normal, vec3 viewDirection) {
   normal = dot(normal, viewDirection) < 0. ? -normal : normal;
   float lighting = .5 + .5 * dot(normal, normalize(vec3(-.30, .75, .60)));
@@ -539,44 +647,47 @@ vec3 surfaceColor(float part, float roseIndex, float pieceIndex, float across, f
                                                                           : pieceIndex < 22.5 ? .75
                                                                                               : 1.;
     if (ringFactor < .1)
-      color = mix(uShadowColor * .8, uFlowerColor,
+      color = mix(darkColor * .8, baseColor,
                   .12 + .88 * smoothstep(.45, .97, along) * (.35 + .65 * lighting)) +
-              uHighlightColor * .10 * smoothstep(.85, 1., along);
+              brightColor * .10 * smoothstep(.85, 1., along);
     else {
       float shading =
           smoothstep(.55 - .45 * ringFactor, 1.02, along) * (.15 + .85 * lighting * lighting);
-      color = mix(uShadowColor * .42,
-                  mix(uFlowerColor, uHighlightColor, .06 + .12 * ringFactor) * .98, shading);
-      color = mix(color, mix(uFlowerColor, uHighlightColor, .72) * 1.02,
+      color = mix(darkColor * .42,
+                  mix(baseColor, brightColor, .06 + .12 * ringFactor) * .98, shading);
+      color = mix(color, mix(baseColor, brightColor, .72) * 1.02,
                   smoothstep(.45, 1., along) * (.05 + .42 * ringFactor) * lighting);
       if (part > 1.)
-        color = mix(uFlowerColor * .60, mix(uFlowerColor, uHighlightColor, .55), along) *
+        color = mix(baseColor * .60, mix(baseColor, brightColor, .55), along) *
                 (.45 + .65 * lighting);
       else
-        color = mix(color, mix(uHighlightColor, vec3(1.), .55), smoothstep(.945, .99, along) * .80);
+        color = mix(color, mix(brightColor, vec3(1.), .55), smoothstep(.945, .99, along) * .80);
     }
     if (part < 1.)
-      color = mix(mix(uShadowColor, uFlowerColor, .12 + .55 * lighting * lighting) *
+      color = mix(mix(darkColor, baseColor, .12 + .55 * lighting * lighting) *
                       (.75 + .25 * along),
                   color, smoothstep(.12, .75, bloom));
     color *= 1. + .50 * uPulse;
-    if (part < .5 && uSpecies != 0) {
+    if (part < .5 && kind != 0) {
       float edge = smoothstep(.64,1.,along);
-      color = mix(uFlowerColor, uHighlightColor, .14 + .58 * edge + .14 * cos(7. * across));
+      color = mix(baseColor, brightColor, .14 + .58 * edge + .14 * cos(7. * across));
       color *= (.51 + .56 * lighting) * (.56 + .5 * along + .29 * uPulse);
-      if (uSpecies == LAVENDER) color *= .7 + .42 * randomValue(pieceIndex);
-      if (uSpecies == LILY && pieceIndex > 5.5)
+      if (kind == 9 && pieceIndex > 13.5)
+        color=mix(baseColor,vec3(1.,.68,.21),smoothstep(.91,.98,along));
+      if (kind == LAVENDER) color *= .7 + .42 * randomValue(pieceIndex);
+      if (kind == LILY && pieceIndex > 5.5)
         color = mix(vec3(.52,.69,.21),vec3(1.,.45,.06),smoothstep(.80,.89,along));
-      if ((uSpecies == BLUEBELL && pieceIndex > 24.5) || (uSpecies == LAVENDER && pieceIndex > 27.5))
+      if ((kind == BLUEBELL && pieceIndex > 24.5) || (kind == LAVENDER && pieceIndex > 27.5))
         color = vec3(.16,.58,.30);
-      if (uSpecies == DAISY && pieceIndex < 8.5)
+      if(kind==8 && pieceIndex<8.5) color=mix(vec3(.22,.07,.02),vec3(.82,.39,.08),along*lighting);
+      if (kind == DAISY && pieceIndex < 8.5)
         color = mix(vec3(.99,.39,.012),vec3(1.,.85,.12),along) * (.8 + .2 * lighting);
     }
-    if (part < .5 && pieceIndex > 20.5 && uFlowerBlend > 0.) {
+    if (part < .5 && pieceIndex > 20.5 && tulip > 0.) {
       float rim = smoothstep(.70, 1., along);
       float stripes = .06 * cos(across * 19. + pieceIndex);
-      vec3 tulip = mix(uShadowColor, uFlowerColor, .30 + .62 * along + stripes);
-      tulip = mix(tulip, uHighlightColor, .52 * rim + .24 * lighting);
+      vec3 tulip = mix(darkColor, baseColor, .30 + .62 * along + stripes);
+      tulip = mix(tulip, brightColor, .52 * rim + .24 * lighting);
       tulip *= (.64 + .56 * lighting) * (1. + .45 * uPulse);
       if (pieceIndex < 22.5)
         tulip = mix(vec3(.02,.16,.10), vec3(.20,.78,.47), along) * (.55 + .5 * lighting);
@@ -586,7 +697,7 @@ vec3 surfaceColor(float part, float roseIndex, float pieceIndex, float across, f
       vec3 sunColor;
       if (roseIndex < .5) {
         float ridge = .08 * cos(across * 8. + along * 3.);
-        sunColor = mix(uFlowerColor, uHighlightColor, .53 * along + ridge + .13);
+        sunColor = mix(baseColor, brightColor, .53 * along + ridge + .13);
         sunColor *= (.68 + .42 * lighting) * (.76 + .34 * along + .24 * uPulse);
       } else if (roseIndex < 1.5) {
         float seed = pow(abs(cos(across * 17. + along * 39.) * sin(along * 63.)), 3.);
@@ -601,7 +712,7 @@ vec3 surfaceColor(float part, float roseIndex, float pieceIndex, float across, f
   }
   if (part < 1.5) {
     float z = normal.z;
-    color = vec3(.88, .80, .79) * (.16 + .80 * lighting * lighting) * (along < .34 ? .80 : 1.);
+    color = (uWrap>0 ? mix(uPaper,uTrim,smoothstep(.94,1.,along)) : vec3(.88, .80, .79)) * (.16 + .80 * lighting * lighting) * (along < .34 ? .80 : 1.);
     return color * (1. + .35 * uPulse);
   }
   if (part < 2.5)
@@ -609,7 +720,13 @@ vec3 surfaceColor(float part, float roseIndex, float pieceIndex, float across, f
   if (part < 3.5)
     return vec3(.03, .36, .21) * (.22 + .95 * lighting * lighting) +
            vec3(.05, .12, .10) * pow(lighting, 6.);
-  return vec3(.90, .88, .86) * (.26 + .50 * lighting) * (1. + .7 * uPulse);
+  return (uWrap>0 ? uTrim : vec3(.90, .88, .86)) * (.26 + .50 * lighting) * (1. + .7 * uPulse);
+}
+vec3 surfaceColor(float part,float group,float piece,float across,float along,
+                  vec3 normal,vec3 viewDirection){
+  vec3 color=shadeSurface(part,group,piece,across,along,normal,viewDirection);
+  if(uPond && (part<.5 ? group : piece)>=6.) color*=vec3(.32,.41,.55);
+  return color;
 }
 // The glowing tip that draws each component
 float tipGlow(float part, float age) {
@@ -641,7 +758,7 @@ void main() {
         along = coordinates.w, seed = attributes.x, secondSeed = attributes.y,
         glyphSize = sizeAndGroup.x, roseIndex = floor(sizeAndGroup.y + .01),
         highlighted = step(.1, sizeAndGroup.y - roseIndex);
-  if (hiddenGrid(part, roseIndex, pieceIndex)) {
+  if (!prepareGrid(part,roseIndex,pieceIndex) || hiddenGrid(part, roseIndex, pieceIndex)) {
     outPosition = outColor = gl_Position = vec4(0.);
     outRight = outUp = vec3(0.);
     return;
@@ -649,7 +766,7 @@ void main() {
   // Fill the disk to its center. The original inner rose rows start at 25%.
   if (part < .5 && roseIndex == 1. && pieceIndex < 8.5)
     along = mix(along, max(0., (along - .25) / .75), uSunflower);
-  if (part < .5 && uSpecies != 0 && pieceIndex < 8.5) along = max(0., (along - .25) / .75);
+  if (part < .5 && kind != 0 && pieceIndex < 8.5) along = max(0., (along - .25) / .75);
   vec3 position = surfacePosition(part, roseIndex, pieceIndex, across, along),
        acrossTangent =
            surfacePosition(part, roseIndex, pieceIndex, across + .012, along) - position,
@@ -657,7 +774,7 @@ void main() {
   vec3 normal = normalize(cross(alongTangent, acrossTangent) + 1e-9),
        viewDirection = normalize(uEye - position), color;
   if (part > 9.5)
-    color = mix(uShadowColor, uFlowerColor, .35) * (.35 + .5 * seed);
+    color = mix(darkColor, baseColor, .35) * (.35 + .5 * seed);
   else
     color = surfaceColor(part, roseIndex, pieceIndex, across, along, normal, viewDirection);
   if (dot(normal, viewDirection) < 0.)
@@ -685,8 +802,8 @@ void main() {
           bandOffset = glyphUp - mix(-1.3, 1.2, clamp((uTimeline - 5.9) / 1.3, 0., 1.)),
           lightIntensity = exp(-bandOffset * bandOffset * 5.) * exp(-pow(screenDistance / .80, 6.));
     color = mix(color,
-                highlighted > .5 ? mix(mix(uFlowerColor, uHighlightColor, .5) * .34,
-                                       mix(uHighlightColor, vec3(1.), .75) * 1.15, lightIntensity)
+                highlighted > .5 ? mix(mix(baseColor, brightColor, .5) * .34,
+                                       mix(brightColor, vec3(1.), .75) * 1.15, lightIntensity)
                                  : color * .10,
                 uReadingProgress * (pieceIndex < 8.5 ? .35 : 1.));
   }
@@ -702,7 +819,7 @@ void main() {
                                       displacement * (.25 + seed);
   float spin = displacement * (1. + 3. * secondSeed) * (seed - .5) * 4.;
   // Spare rose letters spiral out as sparks while the shared petals reshape.
-  if (part < .5 && uFlowerBlend > 0. && uFlowerBlend < 1.) {
+  if (part < .5 && tulip > 0. && tulip < 1.) {
     float blend = tulipWeight(roseIndex);
     float shimmer = 4. * blend * (1. - blend);
     if (pieceIndex < 20.5) {
@@ -714,7 +831,7 @@ void main() {
       glyphSize *= 1. - .72 * shimmer;
       spin += shimmer * (seed - .5) * 5.;
     }
-    color += shimmer * shimmer * mix(uHighlightColor, vec3(1.), .5) * (.25 + .7 * seed);
+    color += shimmer * shimmer * mix(brightColor, vec3(1.), .5) * (.25 + .7 * seed);
   }
   vec3 glyphRight = uCameraRight * cos(spin) + uCameraUp * sin(spin),
        glyphUp = uCameraUp * cos(spin) - uCameraRight * sin(spin);
@@ -748,7 +865,7 @@ void main() {
     messageSize = spacing / .62 * mix(.3, 1., riseProgress) * (1. - .75 * mergeProgress);
     opacity =
         secondSeed < 0. ? 0. : smoothstep(0., .12, age) * (1. - smoothstep(.88, 1., mergeProgress));
-    color = mix(vec3(1., .97, .98), uHighlightColor, .12) * (1. + .5 * exp(-max(age, 0.) * 2.));
+    color = mix(vec3(1., .97, .98), brightColor, .12) * (1. + .5 * exp(-max(age, 0.) * 2.));
     viewDirection = forwardAxis;
     position = worldPosition;
     glyphIndex = attributes.z;
@@ -762,15 +879,22 @@ void main() {
     opacity *= 1. - smoothstep(.04,.82,uSunflower);
   } else if (part < .5) {
     displaySize *= mix(1., roseIndex < .5 ? .90 : roseIndex < 1.5 ? .68 : 1.6, uSunflower);
-    if (uFlowerBlend >= 1. && pieceIndex < 20.5) opacity *= smoothstep(0.,.25,uSunflower);
+    if (tulip >= 1. && pieceIndex < 20.5) opacity *= smoothstep(0.,.25,uSunflower);
   }
   if (part < .5) {
-    if (uSpecies == LAVENDER || uSpecies == BLUEBELL) displaySize *= .58;
-    if (uSpecies == LILY && pieceIndex > 5.5) displaySize *= .57;
+    if (kind == LAVENDER || kind == BLUEBELL) displaySize *= .58;
+    if (kind == 9 && pieceIndex > 13.5) displaySize *= .44;
+    if (kind == LILY && pieceIndex > 5.5) displaySize *= .57;
     float sparkle = sin(3.14159 * uFold);
     worldPosition += randomDirection * sparkle * (.15 + .46 * seed);
-    color += uHighlightColor * sparkle * secondSeed;
+    color += brightColor * sparkle * secondSeed;
     opacity *= 1. - smoothstep(.35,.99,uFold);
+  }
+  if(uWrap>0 && part<.5) {
+    float fraction=uLayout[int(roseIndex)].w;
+    displaySize*=clamp(fraction/.41,.35,1.3);
+    opacity*=smoothstep(.01,.21,fraction);
+    worldPosition+=randomDirection*.26*(1.-smoothstep(.01,.22,fraction));
   }
   if (part > 10.5)
     displaySize = messageSize;
@@ -842,7 +966,7 @@ out float age;
 void main() {
   float part = coordinates.x, pieceIndex = coordinates.y, across = coordinates.z,
         along = coordinates.w;
-  if (hiddenGrid(part, roseIndex, pieceIndex)) {
+  if (!prepareGrid(part,roseIndex,pieceIndex) || hiddenGrid(part, roseIndex, pieceIndex)) {
     color = vec3(0.);
     age = -1.;
     gl_Position = vec4(2.,2.,2.,1.);
@@ -909,6 +1033,8 @@ precision highp float;
 in vec2 uv;
 uniform sampler2D uSource, uSoftGlow, uWideGlow;
 uniform vec4 uBackground;
+uniform int uScene;
+uniform float uPondTime, uWaterline;
 uniform vec3 uGlowCenter;
 uniform float uAspectRatio, uBrightness;
 out vec4 outputColor;
@@ -930,6 +1056,26 @@ void main() {
   float halo = .13 * exp(-dot(delta,delta)*95.);
   float shimmer = smoothstep(.68,1.,seed.z) * (.4 + .6 * uBrightness);
   vec3 dusk = mix(vec3(.026,.017,.051),vec3(.067,.028,.074),uv.y);
+  vec2 moon = (uv-vec2(.78,.73))*vec2(uAspectRatio,1.);
+  float d = length(moon);
+  if(uScene==1) dusk += vec3(.35,.49,.74)*(.14+.75*(1.-smoothstep(.064,.067,d))+.35*exp(-9.*d));
+  if(uScene==2) dusk = mix(vec3(.72,.24,.16),vec3(.105,.035,.24),uv.y)+vec3(.37,.21,.06)*exp(-16.*abs(uv.y-.28));
+  if(uScene==3) {
+    dusk = mix(vec3(.18,.03,.13),vec3(.46,.21,.35),uv.y);
+    dusk += vec3(.45,.24,.32)*smoothstep(.8,1.,seed.z)*(1.-smoothstep(.03,.115,length(delta*vec2(1.,1.8))));
+  }
+  if(uScene==4) dusk=vec3(.97,.83,.78)-vec3(.05,.15,.08)*uv.y;
+  if(uPondTime>=0.){
+    vec2 screen=uv*vec2(uAspectRatio,1.);
+    float water=smoothstep(-.03,.03,uWaterline-uv.y);
+    vec2 cell=screen*vec2(6.,18.);
+    float phase=fract(.39*uPondTime+fract(sin(dot(floor(cell),vec2(43.,79.)))*938.));
+    float ring=1.-smoothstep(.005,.035,abs(length(fract(cell)-.5)-.45*phase));
+    dusk=mix(dusk,dusk*.42+vec3(.01,.024,.067)+vec3(.24,.32,.45)*ring*phase*(1.-phase),water);
+    vec2 rain=screen*vec2(44.,5.);
+    rain.y+=2.1*uPondTime+sin(floor(rain.x)*77.)*19.;
+    dusk+=vec3(.09,.12,.17)*(1.-water)*(1.-smoothstep(.0,.075,length(fract(rain)-.5)));
+  }
   resultColor += (1. - texture(uSource, uv).a) *
       (dusk + vec3(1.,.83,.69) * (star + halo) * shimmer);
   float peak = max(resultColor.r, max(resultColor.g, resultColor.b));
@@ -963,9 +1109,9 @@ void main() {
       sizes.push(size, roseIndex + highlighted * .25);
     },
     scaledCount = count => Math.max(3, Math.round(count * density));
-  for (let roseIndex = 0; roseIndex < 7; roseIndex++) {
+  for (let roseIndex = 0; roseIndex < 12; roseIndex++) {
     const roseScale = roseIndex ? .385 : .52,
-      densityScale = roseIndex ? .80 : 1;
+      densityScale = roseIndex > 6 ? .62 : roseIndex ? .80 : 1;
     for (let petalIndex = 0; petalIndex < petalsPerRose; petalIndex++) {
       const ring = petalIndex < 9 ? 0 : petalIndex < 13 ? 1 : petalIndex < 18 ? 2 : petalIndex < 23 ? 3 : 4,
         [rowCount, columnCount] = [[13, 19], [14, 30], [16, 25], [19, 27], [22, 26]][ring].map(count => scaledCount(count * densityScale)),
@@ -1011,7 +1157,7 @@ void main() {
         }
       }
     };
-    for (let roseIndex = 0; roseIndex < 7; roseIndex++) for (let petalIndex = 0; petalIndex < petalsPerRose; petalIndex++) addSurface(0, roseIndex, petalIndex, narrowScreen ? 6 : 9, narrowScreen ? 6 : 9);
+    for (let roseIndex = 0; roseIndex < 12; roseIndex++) for (let petalIndex = 0; petalIndex < petalsPerRose; petalIndex++) addSurface(0, roseIndex, petalIndex, narrowScreen ? 6 : 9, narrowScreen ? 6 : 9);
     addSurface(1, 0, 0, 90, 6, 0, .38);
     for (let petalIndex = 0; petalIndex < 23; petalIndex++) addSurface(2, 0, petalIndex, 6, 8);
     for (let petalIndex = 0; petalIndex < 44; petalIndex++) addSurface(3, 0, petalIndex, narrowScreen ? 6 : 8, 4);
@@ -1367,8 +1513,12 @@ void main() {
     };
     // Opening camera path in seconds, with target (x,y,z), visible width and height, and tilt
     const cameraPath = [[0, .14, -1.42, .2, 1.45, 1.40, .12], [1.15, .19, -1.05, .28, 1.36, 1.25, .20], [2.25, .19, -.98, .28, 1.36, 1.25, .22], [3.9, .02, .80, .70, 1.20, 1.10, .72], [6.0, 0, .98, .45, 1.28, 1.20, .74], [6.9, 0, .95, .24, 1.7, 1.8, .62], [8.9, 0, -.08, 0, 3.22, 4.40, .47]];
+    const pondPath = [
+      [0,0,1.35,.22,1.34,1.7,.15], [1.8,0,1.35,.22,1.65,1.9,.15],
+      [4,0,1,.12,2.5,3,.16], [8,0,.1,0,3.94,5.4,.18]
+    ];
     const sampleCamera = (time, channel) => {
-      const frames = cameraPath,
+      const frames = pondActive() ? pondPath : cameraPath,
         lastIndex = frames.length - 1,
         readValue = index => channel > 3 && channel < 6 ? Math.log(frames[index][channel]) : frames[index][channel],
         decodeValue = value => channel > 3 && channel < 6 ? Math.exp(value) : value;
@@ -1426,7 +1576,8 @@ void main() {
       resizeCanvas();
       if (!prefersReducedMotion) motionTime += deltaSeconds;
       timeline += deltaSeconds;
-      advanceFlower(deltaSeconds);
+      if(!builder.design) advanceFlower(deltaSeconds);
+      builder.frame(deltaSeconds,prefersReducedMotion);
       for (let colorIndex = 0; colorIndex < 3; colorIndex++) for (let channel = 0; channel < 3; channel++) currentPalette[colorIndex][channel] += (targetPalette[colorIndex][channel] - currentPalette[colorIndex][channel]) * Math.min(1, deltaSeconds * 5);
       if (!dragging) {
         yaw += (prefersReducedMotion ? 0 : .055 * Math.cos(motionTime * .30) / currentView.z) * deltaSeconds + angularVelocity * deltaSeconds;
@@ -1445,7 +1596,7 @@ void main() {
         [centerX, centerY, centerZ, viewWidth, viewHeight, tilt] = [1, 2, 3, 4, 5, 6].map(channel => sampleCamera(timeline, channel)),
         distance = Math.max(viewHeight / 2 / fieldScale, viewWidth / 2 / fieldScale / aspectRatio) * (1 - .03 * smoothStep((timeline - 9) / 8)),
         cameraPitch = pitch + tilt - .47,
-        readingProgress = prefersReducedMotion ? 0 : smoothStep((timeline - 2.6) / .8) * (1 - smoothStep((timeline - 6.5) / .9));
+        readingProgress = prefersReducedMotion || pondActive() ? 0 : smoothStep((timeline - 2.6) / .8) * (1 - smoothStep((timeline - 6.5) / .9));
       // The bouquet lights up at the end and then pulses slowly.
       const heartbeat = (time, strength) => time < 0 ? 0 : time < .3 ? smoothStep(time / .3) * strength : Math.exp(-(time - .3) * 1.5) * strength,
         elapsed = timeline - 11.9,
@@ -1462,6 +1613,8 @@ void main() {
         viewProjection = multiplyMatrices(projectionMatrix, viewMatrix);
       const applyUniforms = shaderProgram => {
         gl.useProgram(shaderProgram.program);
+        builder.uniforms(gl,shaderProgram.uniforms);
+        if (shaderProgram.uniforms.uPond != null) gl.uniform1i(shaderProgram.uniforms.uPond, pondActive() ? 1 : 0);
         gl.uniform1f(shaderProgram.uniforms.uTimeline, timeline);
         gl.uniform1f(shaderProgram.uniforms.uMotionTime, motionTime);
         if (shaderProgram.uniforms.uSpecies != null) {
@@ -1519,7 +1672,7 @@ void main() {
       gl.uniform1i(glyphProgram.uniforms.uSource, 0);
       gl.bindVertexArray(glyphArray);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, glyphCount);
-      if (timeline > 1.1) {
+      if (timeline > 1.1 && !pondActive()) {
         gl.depthMask(true);
         applyUniforms(cardProgram);
         gl.bindTexture(gl.TEXTURE_2D, cardTexture);
@@ -1553,6 +1706,9 @@ void main() {
         gl.bindTexture(gl.TEXTURE_2D, target.texture);
         gl.uniform1i(compositeProgram.uniforms[sampler], index);
       });
+      gl.uniform1f(compositeProgram.uniforms.uPondTime, pondActive() ? motionTime : -1);
+      gl.uniform1f(compositeProgram.uniforms.uWaterline, .5 + .5 * viewProjection[13] / viewProjection[15]);
+      gl.uniform1i(compositeProgram.uniforms.uScene,window.sceneIndex||0);
       gl.uniform4f(compositeProgram.uniforms.uBackground, ...currentPalette[2].map((value, index) => value * .75 + currentPalette[0][index] * .06), (.34 + .26 * smoothStep((timeline - 7) / 5)) * (1 + .55 * pulse));
       gl.uniform3f(compositeProgram.uniforms.uGlowCenter, .5 + currentView.x / 2, .5 + .18 * reveal * currentView.z + currentView.y / 2, Math.min(1, aspectRatio * 1.25) * currentView.z);
       gl.uniform1f(compositeProgram.uniforms.uBrightness, 1 + .9 * pulse);
@@ -1695,15 +1851,16 @@ void main() {
       getElement('tagline').style.opacity = (prefersReducedMotion || (timeline > 8.6 && timeline < 10.8)) && targetView.z < 1.3 ? 1 : 0;
     };
     let selectedFlower = 'roses';
+    const pondActive = () => selectedFlower === 'spiderlily' && !builder.design;
     const palette = getElement('palette');
     const replay = getElement('replay');
     function selectColor(name) {
       flowerColors[selectedFlower] = name;
-      const colors = colorPalettes[name];
+      const colors = petalPalette(colorPalettes,name);
       targetPalette = colors.map(parseColor);
       document.body.style.setProperty('--accent', colors[1]);
       for (const button of palette.children) {
-        button.setAttribute('aria-pressed', String(button.value === name));
+        button.setAttribute('aria-pressed', String(button.id==='presetWheel'?name.startsWith('#'):button.value===name));
       }
     }
     for (const [name, colors] of Object.entries(colorPalettes)) {
@@ -1716,10 +1873,20 @@ void main() {
       button.addEventListener('click', () => selectColor(name));
       palette.appendChild(button);
     }
+    const wheelButton=document.createElement('button');
+    wheelButton.id='presetWheel';
+    wheelButton.title='Custom petal color';
+    wheelButton.setAttribute('aria-label',wheelButton.title);
+    wheelButton.onclick=()=>{
+      const previous=flowerColors[selectedFlower];
+      pickPetalColor(petalPalette(colorPalettes,previous)[0],selectColor,hex=>selectColor(hex||previous));
+    };
+    palette.appendChild(wheelButton);
     selectColor(flowerColors.roses);
     palette.hidden = false;
     replay.hidden = prefersReducedMotion;
     function restartBouquet() {
+      builder.rewind();
       finishFlowerChange();
       timeline = prefersReducedMotion ? 30 : 0;
       motionTime = 2;
@@ -1753,6 +1920,10 @@ void main() {
       sunProgress = selectedFlower === 'sunflower' ? Math.min(1, sunProgress + step) : Math.max(0, sunProgress - step);
     }
     function finishFlowerChange(startFold = 0) {
+      if(builder.design){
+        flowerBlend=sunProgress=species=fold=0;
+        return;
+      }
       fold = startFold;
       species = speciesIds[selectedFlower] || 0;
       flowerBlend = Number(selectedFlower === 'tulips');
@@ -1773,18 +1944,23 @@ void main() {
           event.clientY < bounds.top || event.clientY > bounds.bottom) pickerDialog.close();
     });
     function chooseFlower(name) {
-      if (selectedFlower === name) return;
+      const changedScene=selectedFlower==='spiderlily'||name==='spiderlily';
+      if (selectedFlower === name) {
+        if(changedScene)restartBouquet();
+        return;
+      }
       selectedFlower = name;
-      getElement('currentFlower').textContent = name[0].toUpperCase() + name.slice(1);
+      getElement('currentFlower').textContent = name==='spiderlily'?'Spider Lily':name[0].toUpperCase() + name.slice(1);
       selectColor(flowerColors[name]);
       for (const flower of flowerNames) {
         getElement(flower).setAttribute('aria-pressed', String(name === flower));
       }
-      const descriptions = { lily:'lilies', peony:'peonies', daisy:'daisies', bluebell:'bluebells', lotus:'lotus flowers' };
+      const descriptions = { spiderlily:'spider lilies reflected in water', lily:'lilies', peony:'peonies', daisy:'daisies', bluebell:'bluebells', lotus:'lotus flowers' };
       canvas.setAttribute('aria-label', name === 'sunflower'
         ? 'A single large sunflower made of letters'
         : 'A bouquet of ' + (descriptions[name] || name) + ' made of letters');
-      if (prefersReducedMotion) finishFlowerChange();
+      if (changedScene) restartBouquet();
+      else if (prefersReducedMotion) finishFlowerChange();
     }
     for (const flower of flowerNames) {
       const option = getElement(flower);
@@ -1793,17 +1969,31 @@ void main() {
         pickerDialog.close();
       });
     }
-    if (received) {
+    const builder = createBuilder(received,{...flowerColors},colorPalettes,parseColor,custom=>{
+      restartBouquet();
+      if(custom){
+        flowerBlend=sunProgress=species=fold=0;
+        timeline=30;
+      }
+    }, design=>{
+      if (design) {
+        const wrap = Wraps[design.wrap];
+        targetPalette = [parseColor(wrap[1]),parseColor(wrap[2]),parseColor(wrap[1]).map(value=>value*.23)];
+        document.body.style.setProperty('--accent','#ffc1d7');
+      } else selectColor(flowerColors[selectedFlower]);
+    });
+    if (received && !received.design) {
       chooseFlower(received.flower);
       selectColor(received.color);
       currentPalette = targetPalette.map(color => [...color]);
       finishFlowerChange();
     }
     window.bouquetView = {
-      snapshot: () => ({ ...bouquet, flower: selectedFlower, color: flowerColors[selectedFlower] }),
+      snapshot: () => builder.design ? { ...bouquet, design:builder.design } : ({ ...bouquet, flower: selectedFlower, color: flowerColors[selectedFlower] }),
       showCard: drawCard,
       restart: restartBouquet
     };
+    builder.bind();
     flowerPicker.hidden = false;
     replay.addEventListener('click', restartBouquet);
     refreshBouquet = () => {
@@ -1845,14 +2035,59 @@ void main() {
   } else {
     const fallback = document.createElementNS('http://www.w3.org/2000/svg','svg');
     fallback.id = 'staticFlower';
-    fallback.setAttribute('viewBox','0 0 64 64');
-    const icon = document.createElementNS(fallback.namespaceURI,'use');
-    icon.setAttribute('href','#icon-' + (received?.flower || 'roses'));
-    fallback.appendChild(icon);
     canvas.replaceWith(fallback);
+    let pondStart=0,pondFrame=0;
+    function playPond(){
+      cancelAnimationFrame(pondFrame);
+      pondStart=performance.now();
+      function drawPond(now){
+        if(pondCanvas.hidden)return;
+        pond.draw((now-pondStart)/1000,petalPalette(colorPalettes,received?.color||'red')[0],bouquet.message);
+        pondFrame=requestAnimationFrame(drawPond);
+      }
+      pondFrame=requestAnimationFrame(drawPond);
+    }
+    let choice = received?.flower || 'roses';
+    const draw = design => {
+      showPond(!design && choice==='spiderlily');
+      getElement('replay').hidden=pondCanvas.hidden||prefersReducedMotion;
+      if(!pondCanvas.hidden){playPond();return}
+      if (!design) {
+        fallback.setAttribute('viewBox','0 0 64 64');
+        fallback.innerHTML = '<use href="#icon-' + choice + '"/>';
+        return;
+      }
+      const [,base,trim,path] = Wraps[design.wrap];
+      fallback.setAttribute('viewBox','0 0 160 200');
+      const flowers = design.stems.map((stem,i)=>({stem,point:stemLayout(design.stems,i)}))
+        .sort((a,b)=>a.point[2]-b.point[2]).map(({stem:{flower,color},point:[left,height,depth,scale]})=>{
+        const x=80+left*43, y=115-height*50+depth*9, size=scale*80;
+        return '<path d="M80 156 L'+x+' '+y+'" stroke="#70a586" stroke-width="2"/>'+
+          '<g transform="translate('+x+' '+y+') scale('+size/64+')">'+
+          '<circle r="32" fill="'+petalPalette(colorPalettes,color)[0]+'" opacity=".55"/>'+
+          '<use href="#icon-'+flower+'" x="-32" y="-32" width="64" height="64"/></g>';
+      });
+      fallback.innerHTML=flowers.join('')+'<path transform="translate(40 103)" fill="'+base+'" stroke="'+trim+'" d="'+path+'"/>';
+    };
+    const builder = createBuilder(received,{...flowerColors},colorPalettes,()=>[],()=>{},draw);
+    getElement('replay').onclick=playPond;
+    builder.bind();
+    if (!received) {
+      getElement('flowerPicker').hidden=false;
+      getElement('flowerPicker').onclick=()=>getElement('flowers').showModal();
+      getElement('closeFlowers').onclick=()=>getElement('flowers').close();
+      for (const name of Object.keys(flowerColors)) getElement(name).onclick=()=>{
+        choice=name;
+        getElement('currentFlower').textContent=name;
+        getElement('flowers').close();
+        draw(null);
+      };
+      draw(null);
+    }
     window.bouquetView = {
-      snapshot: () => ({ ...bouquet, flower: 'roses', color: 'red' }),
-      restart: () => {}
+      snapshot: () => builder.design ? {...bouquet,design:builder.design} :
+        { ...bouquet, flower:choice, color:flowerColors[choice] },
+      restart: () => {if(!pondCanvas.hidden)playPond()}
     };
     getElement('messageText').textContent = bouquet.message;
     getElement('heart').hidden = false;

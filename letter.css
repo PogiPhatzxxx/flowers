@@ -110,3 +110,67 @@
 @media(prefers-reduced-motion:reduce) {
   #envelope,#envelope span,#paper { animation:none!important }
 }
+
+/* Bouquet workshop */
+#build,#builder button,#ready,#resume,#closeWrap {
+  border:1px solid #ffebda33; border-radius:24px; padding:0 13px;
+  background:#251824; min-height:40px; font:14px system-ui;
+}
+#build {height:44px}
+.custom :is(#palette,#flowerPicker),.giftView :is(#builder,#build),.starting #builder {display:none!important}
+#wrapGallery {width:min(640px,94vw)}
+#wrapGallery p,#tools small {font:14px system-ui;color:#eacddd}
+#wrapOptions {display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#wrapOptions button {width:calc(33% - 7px); padding:14px 5px;gap:10px;border:1px solid #ffecdd22;border-radius:18px;background:#ffffff08;font:italic 18px Georgia}
+#wrapOptions svg {width:min(17vw,88px);filter:drop-shadow(0 4px 10px #ff859533)}
+#wrapOptions button:hover,#builder button:hover,#build:hover {background:#ffffff19;border-color:var(--accent)}
+#resume,#ready {margin:14px auto 0}
+#builder {
+  position:fixed;left:var(--gap);top:50%;transform:translateY(-50%);
+  width:244px; padding:16px; border-radius:22px; background:#1c1123ed;
+  backdrop-filter:blur(16px);border:1px solid #ffebda33;
+  font:14px system-ui; max-height:65dvh;overflow:auto;
+}
+#builder strong {font:italic 20px Georgia}
+#builder .row,#stemList {display:flex;align-items:center;justify-content:space-between;gap:5px}
+#tools {display:grid;gap:10px;margin-top:12px}
+#tools select {background:#342234;color:#fff;border:1px solid #ffebda33;border-radius:10px;text-transform:capitalize;padding:9px;font:16px system-ui;width:100%}
+#tools #addStem,#changeStem,#resume {background:#ffc1d7;color:#341729}
+#stemList {flex-wrap:wrap;justify-content:flex-start}
+#stemList button {padding:0;width:31px;min-height:31px;color:#180c20}
+#stemList [aria-pressed=true] {outline:2px solid white;outline-offset:1px}
+#builder.folded #tools {display:none}
+button:disabled {opacity:.45;cursor:default}
+@media(max-width:1000px) {
+ #builder {top:auto;bottom:8px;left:50%;transform:translateX(-50%);width:min(90vw,420px);box-sizing:border-box;padding:10px 14px;max-height:43dvh}
+ #tools {grid-template-columns:1fr 1fr;margin-top:6px}
+ #tools .row,#tools small,#stemList,#changeStem {grid-column:1/-1}
+ .custom:not(.giftView) #caption {bottom:80px}
+}
+@media(max-width:800px){
+ header {flex-wrap:wrap;justify-content:center;gap:4px}
+ h1 {flex-basis:100%;justify-content:center}
+ #build,#flowerPicker,#write,#edit {padding:0 8px;gap:4px;height:40px;font-size:13px}
+ #write span {display:none}
+ #wrapGallery {padding:16px}
+ #wrapOptions button {font-size:15px}
+}
+#placement {grid-column:1/-1;display:grid;gap:8px}
+#placement label {display:flex;align-items:center;justify-content:space-between;font-size:12px}
+#placement input {padding:0;width:48%;accent-color:var(--accent)}
+#flowerMap {
+  position:relative;margin:14px 12px;aspect-ratio:2/1;touch-action:none;cursor:crosshair;
+  border:1px solid #ffe0ec55;border-radius:14px;
+  background:linear-gradient(90deg,transparent 49.5%,#fff2 50%,transparent 50.5%),
+    radial-gradient(ellipse,#80395566,#100914);
+}
+#flowerMap span {
+  position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+  display:grid;place-items:center;color:#251220;font:12px system-ui;pointer-events:none
+}
+#flowerMap .selected {outline:2px solid white;outline-offset:2px;z-index:1}
+#builder:has(#placement:not([hidden])) {max-height:72dvh}
+@media(max-width:1000px){
+ #builder:has(#placement:not([hidden])) {max-height:46dvh}
+ #flowerMap {width:72%;margin:14px auto}
+}

@@ -27,6 +27,7 @@
   function draft() {
     return {
       ...window.bouquetView.snapshot(),
+      ...studio.settings(),
       recipient: byId('dear').value.trim(),
       letter: byId('letter').value.trim(),
       sender: byId('signature').value.trim()
@@ -57,6 +58,7 @@
     byId('greeting').textContent = 'Dear ' + gift.recipient + ',';
     byId('letterBody').textContent = gift.letter;
     byId('signed').textContent = '— ' + gift.sender;
+    studio.decorate(gift);
     envelope.disabled = false;
     if (!mail.open) mail.showModal();
     envelope.focus();
@@ -65,6 +67,7 @@
   envelope.onclick = () => {
     if (!gift || envelope.disabled) return;
     envelope.disabled = true;
+    studio.play();
     mail.classList.add('opening');
     opening = setTimeout(() => {
       byId('sealed').hidden = true;
@@ -78,6 +81,7 @@
 
   function returnToDraft() {
     clearTimeout(opening);
+    studio.stop();
     mail.close();
     window.bouquetView.showCard?.(window.bouquetView.snapshot().recipient);
     showingPreview = false;
@@ -114,24 +118,21 @@
     envelope.disabled = true;
     byId('mailHint').textContent = 'Finding your letter…';
     mail.showModal();
-    post('/api/open', {token:location.hash.slice(6)}).then(data => {
-      gift = data;
-      showEnvelope();
-    }).catch(() => {
-      byId('mailTitle').textContent = 'We couldn’t open this letter';
-      byId('mailHint').textContent = 'Check the full link in your email, then try again.';
-      envelope.hidden = true;
-    });
+    studio.load(post,data=>{gift=data;showEnvelope()});
     return;
   }
 
   startBouquet();
+  studio.setup(post,draft,validLetter);
   document.body.classList.remove('starting');
   byId('write').onclick = () => {
     const current = window.bouquetView.snapshot();
     byId('dear').value = current.recipient;
-    byId('giftChoice').textContent = current.color + ' · ' + current.flower;
-    byId('chosenIcon').setAttribute('href','#icon-' + current.flower);
+    if (current.design && !current.design.stems.length) return;
+    byId('giftChoice').textContent = current.design
+      ? Wraps[current.design.wrap][0] + ' · ' + current.design.stems.length + ' stems'
+      : current.color + ' · ' + current.flower;
+    byId('chosenIcon').setAttribute('href','#icon-' + (current.design?.stems[0].flower || current.flower));
     byId('petalPreview').textContent = current.message;
     if (!sending) delivery.textContent = '';
     composer.showModal();
@@ -139,7 +140,7 @@
   byId('closeComposer').onclick = () => composer.close();
   composer.onclose = () => { if (!showingPreview) byId('code').value = ''; };
   byId('tryGift').onclick = () => {
-    if (!validLetter()) return;
+    if (!validLetter() || !studio.ready()) return;
     gift = draft();
     showingPreview = true;
     composer.close();
@@ -147,20 +148,16 @@
   };
   byId('sendForm').onsubmit = async event => {
     event.preventDefault();
-    if (sending || !validLetter()) return;
+    if (sending || !validLetter() || !studio.ready()) return;
     sending = true;
     byId('deliver').disabled = byId('tryGift').disabled = true;
     delivery.textContent = 'Sending your flowers…';
     try {
-      const result = await post('/api/send', {
-        to: byId('address').value.trim(), code: byId('code').value, gift: draft()
-      });
-      if (!result.sent) throw new Error('502');
-      delivery.textContent = 'Your flowers were accepted for delivery ♥';
+      await studio.create(true);
       byId('code').value = '';
     } catch (error) {
       const messages = {
-        400: 'Check the email address and letter fields.',
+        400: 'Check the address, letter and delivery date (within 90 days).',
         403: 'Check your private send code.',
         429: 'Too many attempts. Please try again later.',
         503: 'The site owner needs to configure email sending in GoDaddy.'

@@ -3,8 +3,9 @@ const { deflateRawSync, inflateRawSync } = require('node:zlib');
 const { sendEmail } = require('./email');
 
 const limits = { title:40, recipient:30, message:72, tagline:90, sender:50, letter:1600 };
-const flowers = 'roses tulips sunflower lily lavender peony bluebell lotus daisy'.split(' ');
+const flowers = 'roses tulips sunflower lily lavender peony bluebell lotus daisy spiderlily'.split(' ');
 const colors = 'violet orchid pink red gold white blue'.split(' ');
+const validColor = color => typeof color === 'string' && (colors.includes(color) || /^#[0-9a-f]{6}$/i.test(color));
 const digest = value => crypto.createHash('sha256').update(value).digest();
 
 function readGift(input) {
@@ -14,7 +15,21 @@ function readGift(input) {
     if (typeof value !== 'string' || !value.trim() || value.length > max) return null;
     gift[key] = value.trim();
   }
-  if (!flowers.includes(input.flower) || !colors.includes(input.color)) return null;
+  if (input.design !== undefined) {
+    const { wrap, stems } = input.design || {};
+    if (!Number.isInteger(wrap) || wrap < 0 || wrap > 4 ||
+        !Array.isArray(stems) || !stems.length || stems.length > 12 ||
+        !stems.every(item => flowers.includes(item?.flower) && validColor(item?.color))) return null;
+    const bounds=[[-125,125],[25,170],[-65,80],[15,90]];
+    for (const {placement} of stems) {
+      if (placement === undefined) continue;
+      if (!Array.isArray(placement) || placement.length !== bounds.length ||
+          !placement.every((v,i)=>Number.isInteger(v) && v>=bounds[i][0] && v<=bounds[i][1])) return null;
+    }
+    return { ...gift, design: { wrap, stems: stems.map(({flower,color,placement})=>
+      placement ? {flower,color,placement} : {flower,color}) } };
+  }
+  if (!flowers.includes(input.flower) || !validColor(input.color)) return null;
   return { ...gift, flower: input.flower, color: input.color };
 }
 
@@ -64,10 +79,13 @@ async function handleGift(request, response) {
     const chunks = [];
     for await (const chunk of request) {
       size += chunk.length;
-      if (size > 20000) return reply(413);
+      if (size > (request.url === "/api/create" ? 4000000 : 20000)) return reply(413);
       chunks.push(chunk);
     }
     input = JSON.parse(Buffer.concat(chunks).toString());
+    if (request.url !== '/api/send' && (request.url !== '/api/open' || String(input?.token).startsWith('v2.'))) {
+      return require('./cards').cards(request.url,input,reply,{readGift,allowed,email,ip:request.socket.remoteAddress});
+    }
     if (request.url === '/api/open') {
       const gift = openGift(input?.token, key);
       return gift ? reply(200, gift) : reply(400);
@@ -92,6 +110,16 @@ async function handleGift(request, response) {
   if (!allowed('send', 20, 3600000) || !allowed(digest(to.toLowerCase()).toString('hex'), 3, 3600000)) return reply(429);
   const link = origin + '/#gift=' + seal(gift, key);
   try {
+    await email(to, link);
+    return reply(200,{sent:true});
+  } catch (error) {
+    console.error('gift.delivery.failed', error.name);
+    return reply(502);
+  }
+}
+module.exports = { handleGift };
+
+async function email(to,link){
     await sendEmail({
       to,
       subject: 'A letter and flowers are waiting for you',
@@ -102,10 +130,5 @@ async function handleGift(request, response) {
         '<a style="display:inline-block;background:#ffbed2;color:#391429;border-radius:30px;text-decoration:none;padding:15px 25px;margin:16px" href="' +
         link + '">Open your letter</a><p>Anyone with this link can read your letter.</p></div>'
     });
-    return reply(200,{sent:true});
-  } catch (error) {
-    console.error('gift.delivery.failed', error.name);
-    return reply(502);
-  }
 }
-module.exports = { handleGift };
+module.exports.email=email;

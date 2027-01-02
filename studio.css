@@ -1,0 +1,79 @@
+#unlock button,#composer button:not(#closeComposer),#community button {
+  min-height:40px;padding:8px 13px;border:1px solid #ffecde38;border-radius:22px;
+  background:#fff4ed0e;color:#fff0ec;font:14px system-ui;
+}
+#composer #shareGift,#composer #deliver,#unlock button {background:#ffc5d6;color:#471735;font-weight:600}
+#composer {width:min(506px,96vw)}
+:is(#composer,#wrapGallery) details {padding:11px 12px;border:1px solid #ffffff21;border-radius:14px}
+summary {font:15px system-ui;cursor:pointer;color:#ffe1e7;overflow-wrap:anywhere}
+details[open]>summary {margin-bottom:12px}
+details>*+* {margin-top:10px}
+#composer select {font:16px system-ui;border:1px solid #fff2;color:#ffeae9;background:#241829;padding:9px;border-radius:10px;text-transform:capitalize}
+#composer input[type=file]{font-size:13px}
+#composer audio,#paper audio {width:100%;max-width:100%;margin:12px 0}
+#sharing,.shareBox {display:grid;gap:10px;justify-items:center}
+#sharing a {display:block;color:#ffd0df;font:14px system-ui;margin:10px}
+#unlock {margin:auto;width:min(320px,90vw)}
+#mail[data-paper=rose] #paper {background:#ffe0ea}
+#mail[data-paper=sage] #paper {background:#e6f2d4;color:#324835}
+#mail[data-paper=sage] .flap {background:linear-gradient(#ebf3cd,#94b791)}
+#mail[data-paper=sage] .pocket {filter:hue-rotate(115deg)}
+#mail[data-paper=rose] .flap {background:linear-gradient(#ffeeff,#cb779c)}
+#paper[data-writing=script] #letterBody {font:italic 21px/1.65 cursive}
+#paper[data-writing=typewriter] #letterBody {font:16px/1.7 monospace}
+#memories {display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+#memories img {width:42%;padding:6px 6px 18px;background:white;box-shadow:0 6px 16px #4321;transform:rotate(-5deg);margin:5px;animation:floatIn .75s both}
+#memories img:nth-child(2){transform:rotate(6deg);animation-delay:.22s}
+#memories img:nth-child(3){animation-delay:.45s}
+@keyframes floatIn{from{opacity:0;translate:0 24px}}
+@media(max-width:880px){
+  header {flex-wrap:wrap;justify-content:center;gap:5px}
+  h1 {flex-basis:100%;justify-content:center}
+}
+@media(max-width:414px){
+  header #edit,header #build,header #write,header #flowerPicker {font-size:12px;padding:0 6px}
+  #composer {padding:12px}
+}
+@media(prefers-reduced-motion:reduce){#memories img {animation:none}}
+#community button {margin:12px auto 0; padding:10px 14px; border-radius:22px; border:1px solid #fff3;font:14px system-ui}
+@media(max-width:440px) {
+ header #replay {width:32px;height:36px}
+ header #flowerPicker {padding:0 5px}
+}
+
+/* Petal color wheel */
+#tools #stemWheel {grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:9px}
+#palette #presetWheel::before,#stemWheel::before {
+  content:"";display:block;width:20px;height:20px;border-radius:50%;
+  background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);
+}
+#colorDialog {width:min(300px,94vw);margin:auto 4vw auto auto;padding:20px}
+#colorDialog::backdrop {background:#10081a33;backdrop-filter:none}
+#colorDisk {
+  width:min(210px,60vw,34vh);aspect-ratio:1;position:relative;justify-self:center;
+  touch-action:none;cursor:crosshair;border-radius:50%;margin:8px;
+  background:linear-gradient(rgb(0 0 0 / var(--shade)),rgb(0 0 0 / var(--shade))),
+    radial-gradient(closest-side,white,transparent),conic-gradient(red,yellow,lime,cyan,blue,magenta,red);
+}
+#colorMarker {position:absolute;transform:translate(-50%,-50%);width:14px;height:14px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px black;pointer-events:none}
+.colorRow {display:flex;align-items:center;gap:12px}
+#sample {width:32px;height:32px;flex:none;border:1px solid #fff5;border-radius:50%}
+#brightness {accent-color:#ffbcd2;padding:0}
+@media(max-width:650px){
+  #colorDialog {margin:auto auto 8px;width:min(380px,96vw);padding:12px}
+  #colorDialog form {grid-template-columns:1fr 1fr;gap:10px}
+  #colorDisk {grid-row:2/4;width:min(35vw,140px)}
+  #colorDialog h2,#colorDialog .actions {grid-column:1/-1}
+  #sample {width:18px;height:18px}
+  #palette button {width:clamp(26px,7.3vw,36px)}
+}
+
+.pondMode :is(#bouquetCanvas,#staticFlower) {visibility:hidden}
+#pondCanvas {background:#030309;cursor:grab}
+.pondLink {
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  border-radius:18px;border:1px solid #fa596544;background:linear-gradient(115deg,#401521,#111322);
+  width:100%;padding:8px 14px;margin:12px auto;font:italic 20px Georgia,serif;
+}
+.pondLink svg {width:48px;height:48px}
+.pondLink:hover,.pondLink[aria-pressed=true] {border-color:#ff8083}
