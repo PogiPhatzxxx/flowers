@@ -3,7 +3,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { handleGift } = require('./src/server/gifts');
+const { createHash } = require('node:crypto');
 const assets = new Map();
+const digest = createHash('sha256');
 for (const [file, type] of Object.entries({
   'index.html': 'text/html',
   'style.css': 'text/css',
@@ -14,9 +16,22 @@ for (const [file, type] of Object.entries({
   'studio.js':'text/javascript', 'studio.css':'text/css',
   'script.js': 'text/javascript'
 })) {
-  assets.set('/' + file, { type, body: fs.readFileSync(path.join(__dirname, file)) });
+  const body = fs.readFileSync(path.join(__dirname, file));
+  digest.update(file).update(body);
+  assets.set('/' + file, { type, body });
 }
-assets.set('/', assets.get('/index.html'));
+// Keep the HTML and its scripts/styles on the same frontend release.
+const version = digest.digest('hex').slice(0, 12);
+const page = assets.get('/index.html');
+page.body = Buffer.from(page.body.toString().replace(
+  /(src|href)="([\w.-]+\.(?:css|js))"/g,
+  (tag, attr, file) => assets.has('/' + file) ? `${attr}="${file}?v=${version}"` : tag
+));
+assets.set('/', page);
+assets.set('/version.json', {
+  type: 'application/json',
+  body: Buffer.from(JSON.stringify({ version }))
+});
 
 const server = http.createServer((request, response) => {
   response.setHeader('Referrer-Policy', 'no-referrer');
@@ -42,6 +57,7 @@ const server = http.createServer((request, response) => {
   response.writeHead(200, {
     'Content-Type': asset.type + '; charset=utf-8',
     'Content-Length': asset.body.length,
+    'Cache-Control': asset === page || asset.type === 'application/json' ? 'no-store' : 'no-cache',
     'X-Content-Type-Options': 'nosniff'
   });
   response.end(asset.body);

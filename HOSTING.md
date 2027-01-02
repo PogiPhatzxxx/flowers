@@ -4,7 +4,8 @@ Visitors can create and view gifts without an account. Select a wrap or ready-ma
 
 ## GoDaddy deployment
 
-1. Back up your existing app. Upload the contents of godaddy-flower-studio.zip as a Node.js app. Install dependencies from package.json and run npm start. Use a supported Node.js release with native fetch, preferably Node 22 or 24.
+1. Back up your existing app. Deploy the latest main commit of PogiPhatzxxx/flowers from the repository root or upload a fresh ZIP of that commit. Install dependencies from package.json and run npm start. Use a supported Node.js release with native fetch, preferably Node 22 or 24.
+   Restart the Node.js app after deployment because server.js loads files at startup. Compare /version.json on the domain and local server to verify the frontend files match.
 2. Enable managed MySQL. The server reads DB_HOST, DB_PORT, DB_USER, DB_PASSWORD and DB_NAME. It creates flower_cards automatically. Preview and live deployments may share the same database. Use one active scheduler environment for real deliveries.
 3. Keep the original private GIFT_KEY (at least 32 characters) and SEND_CODE (at least 16 characters, different from GIFT_KEY). Changing GIFT_KEY makes existing gifts unreadable. Never add secrets to the ZIP or Git. PUBLIC_URL defaults to https://ph4txzh-0x0.xyz and must be an HTTPS origin.
 4. Use a test gift first. Scan its QR on a second device, open the envelope, confirm the flowers and check the letter. Test a direct message to your own mailbox before scheduling.

@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/cards.cjs"
+    "test": "node tests/cards.cjs && node tests/assets.cjs"
   },
   "dependencies": {
     "mysql2": "^3.14.0",
